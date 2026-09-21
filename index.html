@@ -27,12 +27,18 @@
   .topbar { display: flex; align-items: center; justify-content: center; position: relative; margin-bottom: 8px; }
   .topbar h1 { font-size: 22px; color: var(--accent); margin: 0; }
   .topbar .subtitle { font-size: 12px; color: #8a7a5c; margin: 0; text-align: center; }
-  .topbar-actions { position: absolute; right: 0; top: 0; display: flex; gap: 8px; }
+  .topbar-actions { position: absolute; right: 0; top: 0; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
   .topbar-actions button { font-size: 13px; padding: 6px 12px; }
   #cardsToggle { background: #eee; }
 
-  .strip { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
-  #player { width: 220px; min-width: 220px; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; border: 3px solid var(--outline); }
+  .strip { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .player-wrap { display: flex; flex-direction: column; gap: 4px; width: 260px; min-width: 260px; }
+  #player { width: 100%; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; border: 3px solid var(--outline); }
+  .seek-row { display: flex; align-items: center; gap: 6px; }
+  .seek-row button { font-size: 11px; padding: 4px 8px; white-space: nowrap; }
+  .seek-row input[type="range"] { flex: 1; }
+  .time-label { font-size: 11px; color: #8a7a5c; min-width: 74px; text-align: center; white-space: nowrap; }
+
   .current-song { flex: 1; text-align: center; background: var(--cream); border: 3px solid var(--outline); border-radius: 12px; padding: 6px 10px; min-width: 0; }
   .current-song .num { font-size: 30px; font-weight: 900; color: var(--accent); line-height: 1; display: inline-block; margin-right: 10px; }
   .current-song .title { font-size: 18px; font-weight: bold; display: inline; }
@@ -45,6 +51,22 @@
   button:hover { filter: brightness(1.05); }
   button:disabled { opacity: 0.4; cursor: not-allowed; }
   #resetBtn { font-size: 11px; padding: 4px 10px; background: #eee; }
+
+  .pantalla-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; font-size: 13px; }
+  .pantalla-bar button { font-size: 13px; padding: 8px 14px; }
+  .status-pill { display: inline-flex; align-items: center; gap: 6px; }
+  .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #bbb; display: inline-block; flex-shrink: 0; }
+  .status-dot.on { background: #4CAF50; }
+  .status-text { color: #8a7a5c; }
+
+  .figuras-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; margin-bottom: 2px; align-items: center; }
+  .figura-chip { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border: 2px solid var(--outline); border-radius: 20px; background: var(--cream); font-size: 12px; font-weight: bold; cursor: pointer; white-space: nowrap; }
+  .figura-chip .mini-icon { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 1px; width: 16px; height: 16px; }
+  .figura-chip .mini-icon div { background: #ddd; border-radius: 1px; }
+  .figura-chip .mini-icon div.on { background: var(--accent); }
+  .figura-chip.lograda { background: #8FA37E; color: white; border-color: #8FA37E; }
+  .figura-chip.lograda .mini-icon div.on { background: white; }
+  .figuras-strip .empty-hint { font-size: 12px; color: #8a7a5c; }
 
   .grid-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
   .grid { display: grid; gap: clamp(3px, 0.6vh, 8px); width: 100%; height: 100%; max-width: 1400px; }
@@ -82,6 +104,24 @@
   #templatePreviewWrap img { max-width: 120px; border: 2px solid #ccc; border-radius: 8px; margin-bottom: 8px; }
   .field-label { font-weight: bold; display: block; margin-bottom: 4px; font-size: 14px; }
   hr.sep { border: none; border-top: 2px solid #eee; margin: 14px 0; }
+
+  #figurasOverlay, #cortinillaOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  #figurasOverlay.hidden, #cortinillaOverlay.hidden { display: none; }
+  #figurasPanel, #cortinillaPanel { background: white; border: 3px solid var(--outline); border-radius: 16px; padding: 20px; max-width: 640px; width: 92%; max-height: 88vh; overflow-y: auto; }
+  .figuras-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px,1fr)); gap: 10px; margin: 14px 0; }
+  .figura-card { border: 2px solid #ccc; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; background: var(--cream); }
+  .figura-card.activa { border-color: var(--accent); background: #FFE9C2; }
+  .figura-card .icon { display: grid; grid-template-columns: repeat(5,1fr); grid-template-rows: repeat(5,1fr); gap: 2px; width: 44px; height: 44px; margin: 0 auto 6px; }
+  .figura-card .icon div { background: #ddd; border-radius: 1px; }
+  .figura-card .icon div.on { background: var(--accent); }
+  .figura-card .nombre { font-size: 12px; font-weight: bold; }
+  .figura-card .estado-btn { font-size: 11px; margin-top: 6px; padding: 3px 8px; width: auto; }
+
+  .thumb-row { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; padding-bottom: 4px; }
+  .thumb-row img { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid #ccc; flex-shrink: 0; }
+  .cortinilla-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; gap: 12px; }
+  .cortinilla-row:last-of-type { border-bottom: none; }
+  #cortinillaPanel input[type=number] { width: 70px; padding: 6px; }
 </style>
 </head>
 <body>
@@ -92,13 +132,32 @@
     <div class="subtitle">Panel de control del anfitrión</div>
   </div>
   <div class="topbar-actions">
-    <button id="cardsToggle">Generar cartones</button>
+    <button id="cardsToggle">Cartones</button>
+    <button id="figurasLibToggle">Figuras</button>
+    <button id="cortinillaCfgToggle">Cortinilla</button>
     <button id="configToggle">Configuración</button>
   </div>
 </div>
 
+<div class="pantalla-bar">
+  <button id="btnAbrirPantalla">🖥️ Abrir pantalla</button>
+  <span class="status-pill"><span class="status-dot" id="statusDot"></span><span class="status-text" id="statusText">Pantalla no conectada</span></span>
+  <button id="btnModoCortinilla" disabled>🖼️ Mostrar cortinilla</button>
+</div>
+
 <div class="strip">
-  <div id="player"></div>
+  <div class="player-wrap">
+    <div id="player"></div>
+    <div class="seek-row">
+      <button id="seekBack">⏪ 10s</button>
+      <input type="range" id="seekRange" min="0" max="100" value="0" step="0.5">
+      <button id="seekFwd">10s ⏩</button>
+    </div>
+    <div class="seek-row">
+      <button id="playPauseBtn">⏯</button>
+      <span class="time-label" id="timeLabel">0:00 / 0:00</span>
+    </div>
+  </div>
   <div class="current-song" id="currentSong">
     <span class="num">&mdash;</span><span class="title">Todavía no ha sonado ninguna canción</span>
     <div class="artist"></div>
@@ -109,6 +168,8 @@
     <button id="resetBtn">Reiniciar</button>
   </div>
 </div>
+
+<div class="figuras-strip" id="figurasStrip"></div>
 
 <div class="grid-wrap">
   <div class="grid" id="grid"></div>
@@ -188,16 +249,77 @@
   </div>
 </div>
 
+<div id="figurasOverlay" class="hidden">
+  <div id="figurasPanel">
+    <h2 style="margin-top:0; color:var(--accent);">Figuras del bingo</h2>
+    <div class="note">
+      Tocá una figura para agregarla o quitarla de la ronda en juego. Las que estén en juego aparecen como
+      chips arriba del tablero, y desde ahí las marcás como logradas cuando alguien complete el cartón con esa figura.
+    </div>
+    <div class="figuras-grid" id="figurasGrid"></div>
+    <button id="btnReiniciarLogradas" style="background:#eee;">Reiniciar marcas de logradas</button>
+    <button id="closeFigurasBtn" style="background:#eee;">Cerrar</button>
+  </div>
+</div>
+
+<div id="cortinillaOverlay" class="hidden">
+  <div id="cortinillaPanel">
+    <h2 style="margin-top:0; color:var(--accent);">Cortinilla de fotos</h2>
+    <div class="note">
+      Elegí una carpeta de fotos para mostrar en la pantalla externa cuando actives el modo cortinilla desde
+      el botón "Mostrar cortinilla". Las fotos solo se cargan en este navegador, no se suben a ningún servidor.
+    </div>
+    <input type="file" id="folderInput" webkitdirectory directory multiple accept="image/*" style="display:none">
+    <button id="folderBtn" style="width:100%; margin-top:10px;">Elegir carpeta de fotos</button>
+    <div id="folderSub" style="font-size:12px; color:#8a7a5c; margin-top:4px;">Ninguna carpeta seleccionada</div>
+    <div class="thumb-row" id="thumbRow"></div>
+
+    <hr class="sep">
+
+    <div class="cortinilla-row"><span>Duración por foto (segundos)</span><input type="number" id="intervalInput" min="2" max="120" value="8"></div>
+    <div class="cortinilla-row"><span>Transición</span><select id="transitionInput"><option value="fade">Fundido</option><option value="none">Corte directo</option></select></div>
+    <div class="cortinilla-row"><span>Ajuste de imagen</span><select id="fitInput"><option value="cover">Llenar pantalla</option><option value="contain">Ver completa</option></select></div>
+    <div class="cortinilla-row"><span>Orden aleatorio</span><input type="checkbox" id="shuffleInput"></div>
+    <div class="cortinilla-row"><span>Atenuar brillo</span><input type="range" id="dimInput" min="0" max="80" value="0"></div>
+
+    <button id="btnEnviarCortinilla" style="width:100%; margin-top:14px;">Guardar y enviar a pantalla</button>
+    <button id="closeCortinillaBtn" style="width:100%; background:#eee; margin-top:6px;">Cerrar</button>
+  </div>
+</div>
+
 <script>
 const DEFAULT_SONGS = [{"n": 1, "a": "Mentiras: La Serie", "t": "De Mi Enamórate"}, {"n": 2, "a": "Marisela", "t": "Mi Amor por Ti"}, {"n": 3, "a": "Alejandra Avalos", "t": "Amor fascíname"}, {"n": 4, "a": "Angelica Maria", "t": "No Es Mejor Que Yo"}, {"n": 5, "a": "Lucero", "t": "Siempre Contigo"}, {"n": 6, "a": "Marisela", "t": "Porque Tengo Ganas"}, {"n": 7, "a": "Laura Pausini", "t": "Se fué"}, {"n": 8, "a": "Tormenta", "t": "Por Favor, Me Siento Sola"}, {"n": 9, "a": "Maria Conchita Alonso", "t": "Acaríciame"}, {"n": 10, "a": "Myriam Hernandez", "t": "Huele A Peligro"}, {"n": 11, "a": "Myriam Hernandez", "t": "Eres"}, {"n": 12, "a": "Myriam Hernandez", "t": "Ay Amor"}, {"n": 13, "a": "Myriam Hernandez", "t": "Peligroso Amor"}, {"n": 14, "a": "Ana Cirré", "t": "Jamás Me Olvidarás"}, {"n": 15, "a": "Gian Marco", "t": "Ay Amor"}, {"n": 16, "a": "Yuri", "t": "Como Te Amé"}, {"n": 17, "a": "Amanda Miguel", "t": "Ámame Una Vez Más"}, {"n": 18, "a": "Karina", "t": "Sé Cómo Duele"}, {"n": 19, "a": "Yuri", "t": "Detrás de Mi Ventana"}, {"n": 20, "a": "Yuri", "t": "Yo Te Pido Amor"}, {"n": 21, "a": "Maria Conchita Alonso", "t": "La Loca"}, {"n": 22, "a": "Yuri", "t": "Todo Mi Corazón"}, {"n": 23, "a": "Cristian Castro", "t": "Mañana"}, {"n": 24, "a": "Angela Carrasco", "t": "Si Tú Eres Mi Hombre y Yo Tu Mujer"}, {"n": 25, "a": "Amanda Miguel", "t": "Mi Buen Corazón"}, {"n": 26, "a": "Amanda Miguel", "t": "Hagamos Un Trato"}, {"n": 27, "a": "Amanda Miguel", "t": "Media Hora"}, {"n": 28, "a": "Belanova", "t": "Y Aún Así Te Vas"}, {"n": 29, "a": "Natalia y La Forquetina", "t": "Casa"}, {"n": 30, "a": "Natalia Lafourcade", "t": "Tú Sí Sabes Quererme"}, {"n": 31, "a": "Mœnia", "t": "No Dices Más"}, {"n": 32, "a": "Rocío Dúrcal", "t": "Acompáñame"}, {"n": 33, "a": "Monica Naranjo", "t": "El Amor Coloca"}, {"n": 34, "a": "Shakira", "t": "Tú"}, {"n": 35, "a": "Laura Pausini", "t": "La soledad"}, {"n": 36, "a": "Laura Pausini", "t": "Volveré junto a ti"}, {"n": 37, "a": "Bravo", "t": "Lady, Lady"}, {"n": 38, "a": "Maria Conchita Alonso", "t": "Noche de Copas"}, {"n": 39, "a": "Sheena Easton", "t": "Todo Me Recuerda a Ti"}, {"n": 40, "a": "Selena", "t": "No Me Queda Más"}, {"n": 41, "a": "Jennifer Lopez", "t": "No Me Ames"}, {"n": 42, "a": "Karina", "t": "Concierto para enamorados"}, {"n": 43, "a": "Karina", "t": "El baúl de los recuerdos"}, {"n": 44, "a": "Cristian Castro", "t": "Vuélveme A Querer"}, {"n": 45, "a": "Amanda Miguel", "t": "Así No Te Amará Jamás"}, {"n": 46, "a": "Amanda Miguel", "t": "El Me Mintio"}, {"n": 47, "a": "Myriam Hernandez", "t": "Herida"}, {"n": 48, "a": "Ana Cirré", "t": "Casi Perfecto"}, {"n": 49, "a": "Shakira", "t": "Antología"}, {"n": 50, "a": "Yuri", "t": "Maldita Primavera"}, {"n": 51, "a": "Marisela", "t": "Sola Con Mi Soledad"}, {"n": 52, "a": "Mentiras: La Serie", "t": "Pobre Secretaria"}, {"n": 53, "a": "Myriam Hernandez", "t": "El Hombre Que Yo Amo"}, {"n": 54, "a": "Karina", "t": "A Quién"}, {"n": 55, "a": "Noelia", "t": "Tú"}, {"n": 56, "a": "Angela Carrasco", "t": "Quererte a Ti"}, {"n": 57, "a": "Myriam Hernandez", "t": "Mío"}, {"n": 58, "a": "Cristian Castro", "t": "No Podras"}, {"n": 59, "a": "Mœnia", "t": "Ni Tú Ni Nadie"}, {"n": 60, "a": "Angela Carrasco", "t": "Alguien Como Tú"}, {"n": 61, "a": "Angela Carrasco", "t": "Quiereme"}, {"n": 62, "a": "Angela Carrasco", "t": "No Me Puedo Quejar"}, {"n": 63, "a": "Marisela", "t": "Sin Él"}, {"n": 64, "a": "Shakira", "t": "Ciega, Sordomuda"}, {"n": 65, "a": "Rocío Dúrcal", "t": "La Gata Bajo la Lluvia"}, {"n": 66, "a": "Daniela Romo", "t": "De Mi Enamórate"}, {"n": 67, "a": "Lucero", "t": "Electricidad"}, {"n": 68, "a": "Lucero", "t": "Tacticas De Guerra"}, {"n": 69, "a": "Amanda Miguel", "t": "Dudas"}, {"n": 70, "a": "Shakira", "t": "Donde Estas Corazon"}, {"n": 71, "a": "Angélica María", "t": "El Hombre de Mi Vida"}, {"n": 72, "a": "Monica Naranjo", "t": "Empiezo a Recordarte"}, {"n": 73, "a": "Lucero", "t": "Amor Secreto"}, {"n": 74, "a": "Yuri", "t": "El Espejo"}, {"n": 75, "a": "Rocío Dúrcal", "t": "Déjame Vivir"}, {"n": 76, "a": "Marisela", "t": "La Pareja Ideal"}, {"n": 77, "a": "Alejandro Sanz", "t": "Corazón partío"}, {"n": 78, "a": "Shakira", "t": "Pies Descalzos, Sueños Blancos"}, {"n": 79, "a": "Soraya", "t": "De Repente"}, {"n": 80, "a": "Myriam Hernandez", "t": "Te Pareces Tanto A Él"}, {"n": 81, "a": "Alex Ubago", "t": "Sin miedo a nada"}, {"n": 82, "a": "Shakira", "t": "Inevitable"}, {"n": 83, "a": "Roxette", "t": "No Se Si Es Amor"}, {"n": 84, "a": "Rosana", "t": "Si tú no estas"}, {"n": 85, "a": "Yuri", "t": "Déjala"}, {"n": 86, "a": "Laura Pausini", "t": "Escucha a tu corazón"}, {"n": 87, "a": "Shakira", "t": "Estoy Aquí"}, {"n": 88, "a": "Mocedades", "t": "Eres Tú"}, {"n": 89, "a": "Mocedades", "t": "Tómame o Déjame"}, {"n": 90, "a": "Mocedades", "t": "Dónde Estás Corazón?"}, {"n": 91, "a": "Mocedades", "t": "Quién Te Cantará?"}, {"n": 92, "a": "Mocedades", "t": "Amor de Hombre"}, {"n": 93, "a": "Trigo Limpio", "t": "Maria Magdalena"}, {"n": 94, "a": "Thalia", "t": "Sangre"}, {"n": 95, "a": "Miranda!", "t": "Don"}, {"n": 96, "a": "Thalia", "t": "Entre El Mar Y Una Estrella"}, {"n": 97, "a": "Natalia Oreiro", "t": "Me Muero de Amor"}, {"n": 98, "a": "Christina y Los Subterraneos", "t": "Alguien que cuide de mí"}, {"n": 99, "a": "Dulce", "t": "Tu Muñeca"}, {"n": 100, "a": "Marta Sánchez", "t": "Desesperada"}, {"n": 101, "a": "Rocio Banquells", "t": "Luna mágica"}, {"n": 102, "a": "Yuri", "t": "De Qué Te Vale Fingir"}, {"n": 103, "a": "Gloria Trevi", "t": "El Recuento de los Daños"}, {"n": 104, "a": "Monica Naranjo", "t": "Oyeme"}, {"n": 105, "a": "Monica Naranjo", "t": "Sola"}, {"n": 106, "a": "Laura Pausini", "t": "Inolvidable"}, {"n": 107, "a": "Laura Pausini", "t": "Amores extraños"}, {"n": 108, "a": "Ednita Nazario", "t": "Lo Que Son Las Cosas"}, {"n": 109, "a": "Natalia Jiménez", "t": "Creo en Mi"}, {"n": 110, "a": "Rosario", "t": "Agua y Sal"}, {"n": 111, "a": "Thalia", "t": "Pienso En Ti"}, {"n": 112, "a": "Thalia", "t": "Piel Morena"}, {"n": 113, "a": "Thalia", "t": "Amor A La Mexicana"}, {"n": 114, "a": "Thalia", "t": "Regresa A Mi"}, {"n": 115, "a": "Daniela Romo", "t": "Mentiras"}, {"n": 116, "a": "Marisela", "t": "Enamorada y Herida"}, {"n": 117, "a": "Daniela Romo", "t": "Pobre secretaria"}, {"n": 118, "a": "Mon Laferte", "t": "Tu Falta De Querer"}, {"n": 119, "a": "Luis Miguel", "t": "Ahora Te Puedes Marchar"}, {"n": 120, "a": "José José", "t": "El Triste"}];
 const SONGS_KEY = 'bingo_musical_songs_v1';
 const CALLED_KEY = 'bingo_musical_called_v1';
 const PLAYLIST_KEY = 'bingo_musical_playlist_v1';
+const FIGURAS_KEY = 'bingo_musical_figuras_v1';
+const CORTINILLA_CFG_KEY = 'bingo_musical_cortinilla_cfg_v1';
+const SYNC_CHANNEL = 'bingo_musical_sync_v1';
+
+const FIGURAS_LIB = [
+  { id: "horizontal", nombre: "Horizontal", patron: [0,0,0,0,0, 1,1,1,1,1, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0] },
+  { id: "doble-horizontal", nombre: "Doble horizontal", patron: [0,0,0,0,0, 1,1,1,1,1, 0,0,0,0,0, 1,1,1,1,1, 0,0,0,0,0] },
+  { id: "vertical", nombre: "Vertical", patron: [0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0] },
+  { id: "doble-vertical", nombre: "Doble vertical", patron: [0,1,0,1,0, 0,1,0,1,0, 0,1,0,1,0, 0,1,0,1,0, 0,1,0,1,0] },
+  { id: "diagonal-1", nombre: "Diagonal", patron: [1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0, 0,0,0,0,1] },
+  { id: "diagonal-2", nombre: "Diagonal inversa", patron: [0,0,0,0,1, 0,0,0,1,0, 0,0,1,0,0, 0,1,0,0,0, 1,0,0,0,0] },
+  { id: "esquinas", nombre: "4 esquinas", patron: [1,0,0,0,1, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 1,0,0,0,1] },
+  { id: "cruz", nombre: "Cruz", patron: [0,0,1,0,0, 0,0,1,0,0, 1,1,1,1,1, 0,0,1,0,0, 0,0,1,0,0] },
+  { id: "equis", nombre: "X", patron: [1,0,0,0,1, 0,1,0,1,0, 0,0,1,0,0, 0,1,0,1,0, 1,0,0,0,1] },
+  { id: "marco", nombre: "Marco", patron: [1,1,1,1,1, 1,0,0,0,1, 1,0,0,0,1, 1,0,0,0,1, 1,1,1,1,1] },
+  { id: "corazon", nombre: "Corazón", patron: [0,1,0,1,0, 1,1,1,1,1, 1,1,1,1,1, 0,1,1,1,0, 0,0,1,0,0] },
+  { id: "lleno", nombre: "Cartón lleno", patron: [1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1] }
+];
 
 let SONGS = JSON.parse(localStorage.getItem(SONGS_KEY) || 'null') || DEFAULT_SONGS;
 let called = JSON.parse(localStorage.getItem(CALLED_KEY) || '[]');
+let figurasState = JSON.parse(localStorage.getItem(FIGURAS_KEY) || 'null') || { enJuego: [], logradas: [] };
+let cortinillaConfig = JSON.parse(localStorage.getItem(CORTINILLA_CFG_KEY) || 'null') || { interval: 8, transition: 'fade', fit: 'cover', shuffle: false, dim: 0 };
+let cortinillaFotos = [];
 let player = null;
 let playerReady = false;
+let currentNum = null;
+let currentSongObj = null;
 
 function songsToText(list) {
   return list.map(s => s.a + ' - ' + s.t).join('\n');
@@ -272,11 +394,14 @@ function showCurrentSong(song) {
 function playSong(num, manual) {
   const song = SONGS.find(s => s.n === num);
   if (!song) return;
+  currentNum = num;
+  currentSongObj = song;
   showCurrentSong(song);
   markCalled(num);
   if (playerReady && player.playVideoAt) {
     player.playVideoAt(num - 1);
   }
+  enviarEstado();
 }
 
 document.getElementById('randomBtn').onclick = () => {
@@ -293,18 +418,22 @@ document.getElementById('resetBtn').onclick = () => {
   if (!confirm('Esto borra el progreso de canciones cantadas. Seguro?')) return;
   called = [];
   localStorage.setItem(CALLED_KEY, JSON.stringify(called));
+  currentNum = null;
+  currentSongObj = null;
   buildGrid();
   updateStats();
   const box = document.getElementById('currentSong');
   box.querySelector('.num').textContent = '—';
   box.querySelector('.title').textContent = 'Todavía no ha sonado ninguna canción';
   box.querySelector('.artist').textContent = '';
+  enviarEstado();
 };
 
 document.getElementById('configToggle').onclick = () => {
   document.getElementById('songListInput').value = songsToText(SONGS);
   document.getElementById('configOverlay').classList.remove('hidden');
 };
+
 document.getElementById('closeConfigBtn').onclick = () => {
   document.getElementById('configOverlay').classList.add('hidden');
 };
@@ -323,8 +452,11 @@ document.getElementById('saveSongsBtn').onclick = () => {
   localStorage.setItem(SONGS_KEY, JSON.stringify(SONGS));
   called = [];
   localStorage.setItem(CALLED_KEY, JSON.stringify(called));
+  currentNum = null;
+  currentSongObj = null;
   buildGrid();
   updateStats();
+  enviarEstado();
   alert('Lista guardada: ' + SONGS.length + ' canciones. El tablero quedó renumerado del 1 al ' + SONGS.length + '.');
 };
 
@@ -363,9 +495,277 @@ const tag = document.createElement('script');
 tag.src = "https://www.youtube.com/iframe_api";
 document.head.appendChild(tag);
 
+// =================== Control de video (adelantar / atrasar) ===================
+
+let seekDragging = false;
+
+function formatTime(s) {
+  s = Math.floor(s || 0);
+  const m = Math.floor(s / 60), sec = s % 60;
+  return m + ':' + String(sec).padStart(2, '0');
+}
+
+document.getElementById('seekRange').addEventListener('input', () => { seekDragging = true; });
+document.getElementById('seekRange').addEventListener('change', (e) => {
+  if (playerReady && player.getDuration) {
+    const dur = player.getDuration() || 0;
+    const pct = parseFloat(e.target.value);
+    player.seekTo(dur * pct / 100, true);
+  }
+  seekDragging = false;
+});
+document.getElementById('seekBack').onclick = () => {
+  if (!playerReady || !player.getCurrentTime) return;
+  player.seekTo(Math.max(0, player.getCurrentTime() - 10), true);
+};
+document.getElementById('seekFwd').onclick = () => {
+  if (!playerReady || !player.getCurrentTime) return;
+  player.seekTo(player.getCurrentTime() + 10, true);
+};
+document.getElementById('playPauseBtn').onclick = () => {
+  if (!playerReady || !player.getPlayerState) return;
+  const state = player.getPlayerState();
+  if (window.YT && state === YT.PlayerState.PLAYING) player.pauseVideo();
+  else player.playVideo();
+};
+setInterval(() => {
+  if (!playerReady || !player.getDuration) return;
+  const dur = player.getDuration() || 0;
+  const cur = player.getCurrentTime() || 0;
+  document.getElementById('timeLabel').textContent = formatTime(cur) + ' / ' + formatTime(dur);
+  if (!seekDragging && dur > 0) {
+    document.getElementById('seekRange').value = (cur / dur) * 100;
+  }
+}, 500);
+
+// =================== Figuras del bingo ===================
+
+function crearIconoFigura(patron) {
+  const cont = document.createElement('div');
+  cont.className = 'icon';
+  patron.forEach(v => {
+    const c = document.createElement('div');
+    if (v) c.classList.add('on');
+    cont.appendChild(c);
+  });
+  return cont;
+}
+
+function renderFigurasStrip() {
+  const strip = document.getElementById('figurasStrip');
+  strip.innerHTML = '';
+  const activas = FIGURAS_LIB.filter(f => figurasState.enJuego.includes(f.id));
+  if (!activas.length) {
+    const hint = document.createElement('div');
+    hint.className = 'empty-hint';
+    hint.textContent = 'No hay figuras en juego. Abrí "Figuras" arriba para agregar.';
+    strip.appendChild(hint);
+    return;
+  }
+  activas.forEach(f => {
+    const chip = document.createElement('div');
+    chip.className = 'figura-chip' + (figurasState.logradas.includes(f.id) ? ' lograda' : '');
+    const icon = crearIconoFigura(f.patron);
+    icon.className = 'mini-icon';
+    chip.appendChild(icon);
+    const label = document.createElement('span');
+    label.textContent = f.nombre;
+    chip.appendChild(label);
+    chip.onclick = () => {
+      const i = figurasState.logradas.indexOf(f.id);
+      if (i === -1) figurasState.logradas.push(f.id); else figurasState.logradas.splice(i, 1);
+      guardarFigurasYEnviar();
+    };
+    strip.appendChild(chip);
+  });
+}
+
+function renderFigurasGrid() {
+  const grid = document.getElementById('figurasGrid');
+  grid.innerHTML = '';
+  FIGURAS_LIB.forEach(f => {
+    const card = document.createElement('div');
+    const activa = figurasState.enJuego.includes(f.id);
+    card.className = 'figura-card' + (activa ? ' activa' : '');
+    card.appendChild(crearIconoFigura(f.patron));
+    const nombre = document.createElement('div');
+    nombre.className = 'nombre';
+    nombre.textContent = f.nombre;
+    card.appendChild(nombre);
+    const btn = document.createElement('button');
+    btn.className = 'estado-btn';
+    btn.textContent = activa ? 'Quitar' : 'Agregar';
+    btn.onclick = (ev) => { ev.stopPropagation(); toggleFiguraEnJuego(f.id); };
+    card.appendChild(btn);
+    card.onclick = () => toggleFiguraEnJuego(f.id);
+    grid.appendChild(card);
+  });
+}
+
+function toggleFiguraEnJuego(id) {
+  const i = figurasState.enJuego.indexOf(id);
+  if (i === -1) {
+    figurasState.enJuego.push(id);
+  } else {
+    figurasState.enJuego.splice(i, 1);
+    const li = figurasState.logradas.indexOf(id);
+    if (li !== -1) figurasState.logradas.splice(li, 1);
+  }
+  guardarFigurasYEnviar();
+  renderFigurasGrid();
+}
+
+function guardarFigurasYEnviar() {
+  localStorage.setItem(FIGURAS_KEY, JSON.stringify(figurasState));
+  renderFigurasStrip();
+  enviarEstado();
+}
+
+document.getElementById('figurasLibToggle').onclick = () => {
+  renderFigurasGrid();
+  document.getElementById('figurasOverlay').classList.remove('hidden');
+};
+document.getElementById('closeFigurasBtn').onclick = () => {
+  document.getElementById('figurasOverlay').classList.add('hidden');
+};
+document.getElementById('btnReiniciarLogradas').onclick = () => {
+  if (!confirm('Esto borra las marcas de figuras logradas en esta ronda. Seguro?')) return;
+  figurasState.logradas = [];
+  guardarFigurasYEnviar();
+  renderFigurasGrid();
+};
+
+// =================== Cortinilla de fotos ===================
+
+function cargarConfigUI() {
+  document.getElementById('intervalInput').value = cortinillaConfig.interval;
+  document.getElementById('transitionInput').value = cortinillaConfig.transition;
+  document.getElementById('fitInput').value = cortinillaConfig.fit;
+  document.getElementById('shuffleInput').checked = cortinillaConfig.shuffle;
+  document.getElementById('dimInput').value = cortinillaConfig.dim;
+}
+
+document.getElementById('cortinillaCfgToggle').onclick = () => {
+  cargarConfigUI();
+  document.getElementById('cortinillaOverlay').classList.remove('hidden');
+};
+document.getElementById('closeCortinillaBtn').onclick = () => {
+  document.getElementById('cortinillaOverlay').classList.add('hidden');
+};
+
+document.getElementById('folderBtn').onclick = () => document.getElementById('folderInput').click();
+
+document.getElementById('folderInput').addEventListener('change', () => {
+  const files = Array.from(document.getElementById('folderInput').files).filter(f => f.type.startsWith('image/'));
+  cortinillaFotos = files;
+  const sub = document.getElementById('folderSub');
+  const thumbRow = document.getElementById('thumbRow');
+  thumbRow.innerHTML = '';
+  if (!files.length) {
+    sub.textContent = 'No se encontraron imágenes en esa carpeta';
+    return;
+  }
+  sub.textContent = files.length + (files.length === 1 ? ' foto encontrada' : ' fotos encontradas');
+  const previewCount = Math.min(files.length, 10);
+  for (let i = 0; i < previewCount; i++) {
+    const img = document.createElement('img');
+    img.src = URL.createObjectURL(files[i]);
+    thumbRow.appendChild(img);
+  }
+});
+
+function leerConfigUI() {
+  cortinillaConfig = {
+    interval: Math.max(2, parseInt(document.getElementById('intervalInput').value, 10) || 8),
+    transition: document.getElementById('transitionInput').value,
+    fit: document.getElementById('fitInput').value,
+    shuffle: document.getElementById('shuffleInput').checked,
+    dim: parseInt(document.getElementById('dimInput').value, 10) || 0
+  };
+  localStorage.setItem(CORTINILLA_CFG_KEY, JSON.stringify(cortinillaConfig));
+}
+
+document.getElementById('btnEnviarCortinilla').onclick = () => {
+  leerConfigUI();
+  if (cortinillaFotos.length) enviarFotos();
+  enviarConfig();
+  document.getElementById('cortinillaOverlay').classList.add('hidden');
+  if (!cortinillaFotos.length) {
+    alert('Configuración guardada. Todavía no elegiste una carpeta de fotos.');
+  }
+};
+
+// =================== Sincronización con la pantalla externa ===================
+
+const syncChannel = new BroadcastChannel(SYNC_CHANNEL);
+let pantallaConectada = false;
+let modoPantalla = 'bingo';
+let popupRef = null;
+
+function estadoActual() {
+  return {
+    numeroActual: currentNum,
+    cancionActual: currentSongObj,
+    llamados: called,
+    figuras: figurasState
+  };
+}
+function enviarEstado() { syncChannel.postMessage({ tipo: 'estado', estado: estadoActual() }); }
+function enviarModo() { syncChannel.postMessage({ tipo: 'modo', modo: modoPantalla }); }
+function enviarFotos() { syncChannel.postMessage({ tipo: 'fotos', fotos: cortinillaFotos }); }
+function enviarConfig() { syncChannel.postMessage({ tipo: 'config', config: cortinillaConfig }); }
+
+function actualizarUIPantalla() {
+  document.getElementById('statusDot').classList.toggle('on', pantallaConectada);
+  document.getElementById('statusText').textContent = pantallaConectada ? 'Pantalla conectada' : 'Pantalla no conectada';
+  const btn = document.getElementById('btnModoCortinilla');
+  btn.disabled = !pantallaConectada;
+  btn.textContent = modoPantalla === 'cortinilla' ? '🔢 Volver al bingo' : '🖼️ Mostrar cortinilla';
+}
+
+syncChannel.onmessage = (e) => {
+  const msg = e.data;
+  if (msg.tipo === 'conectada') {
+    pantallaConectada = true;
+    actualizarUIPantalla();
+    enviarEstado();
+    enviarModo();
+    enviarConfig();
+    if (cortinillaFotos.length) enviarFotos();
+  } else if (msg.tipo === 'desconectada') {
+    pantallaConectada = false;
+    actualizarUIPantalla();
+  }
+};
+
+document.getElementById('btnAbrirPantalla').onclick = async () => {
+  if (popupRef && !popupRef.closed) { popupRef.focus(); return; }
+  let features = 'width=1280,height=800,popup=yes';
+  if ('getScreenDetails' in window) {
+    try {
+      const details = await window.getScreenDetails();
+      const externa = details.screens.find(s => !s.isPrimary);
+      if (externa) {
+        features = 'left=' + externa.left + ',top=' + externa.top + ',width=' + externa.availWidth + ',height=' + externa.availHeight + ',popup=yes';
+      }
+    } catch (err) { /* sin permiso o navegador sin soporte, se abre con tamaño por defecto */ }
+  }
+  popupRef = window.open('pantalla.html', 'bingoPantalla', features);
+};
+
+document.getElementById('btnModoCortinilla').onclick = () => {
+  modoPantalla = modoPantalla === 'bingo' ? 'cortinilla' : 'bingo';
+  enviarModo();
+  actualizarUIPantalla();
+};
+
+// =================== Inicialización ===================
+
 document.getElementById('songListInput').value = songsToText(SONGS);
 buildGrid();
 updateStats();
+renderFigurasStrip();
+actualizarUIPantalla();
 
 if (!localStorage.getItem(PLAYLIST_KEY)) {
   document.getElementById('configOverlay').classList.remove('hidden');

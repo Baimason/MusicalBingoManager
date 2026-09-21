@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bingo Musical — Pantalla</title>
+<style>
+  :root {
+    --cream: #FFFBF2;
+    --bg: #FDF6E9;
+    --outline: #1A1A1A;
+    --gold: #F5C451;
+    --accent: #C1652F;
+    --text: #37331F;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+  .hidden { display: none !important; }
+
+  #conectando { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #8a7a5c; text-align: center; padding: 20px; }
+
+  #vistaBingo { height: 100%; display: flex; flex-direction: column; padding: 30px 40px; gap: 22px; }
+
+  .numero-box { display: flex; align-items: center; gap: 36px; background: var(--cream); border: 4px solid var(--outline); border-radius: 24px; padding: 20px 36px; flex-shrink: 0; }
+  .numero-actual { font-size: clamp(80px, 14vw, 160px); font-weight: 900; color: var(--accent); line-height: 1; }
+  .cancion-info { flex: 1; min-width: 0; }
+  .titulo { font-size: clamp(26px, 4vw, 46px); font-weight: bold; line-height: 1.15; }
+  .artista { font-size: clamp(18px, 2.2vw, 26px); color: var(--accent); margin-top: 6px; }
+
+  .figuras-row { display: flex; gap: 12px; flex-wrap: wrap; flex-shrink: 0; }
+  .figura-chip-p { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 3px solid var(--outline); border-radius: 20px; background: var(--cream); font-size: 18px; font-weight: bold; }
+  .figura-chip-p .mini-icon { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 2px; width: 26px; height: 26px; }
+  .figura-chip-p .mini-icon div { background: #ddd; border-radius: 2px; }
+  .figura-chip-p .mini-icon div.on { background: var(--accent); }
+  .figura-chip-p.lograda { background: #8FA37E; color: white; border-color: #8FA37E; }
+  .figura-chip-p.lograda .mini-icon div.on { background: white; }
+
+  .llamados-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .llamados-title { font-size: 16px; color: #8a7a5c; margin-bottom: 8px; flex-shrink: 0; }
+  .llamados-list { flex: 1; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
+  .num-badge { min-width: 46px; padding: 9px 10px; text-align: center; border: 2px solid var(--outline); border-radius: 10px; background: var(--gold); font-weight: bold; font-size: 19px; }
+  .num-badge.reciente { background: var(--accent); color: white; box-shadow: 0 0 0 4px rgba(193,101,47,0.35); }
+
+  #vistaCortinilla { position: fixed; inset: 0; background: #000; }
+  .slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; object-fit: cover; transition: opacity 1.2s ease; }
+  .slide.tr-none { transition: none; }
+  .slide.on { opacity: 1; z-index: 1; }
+  #dimOverlay { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 2; transition: opacity 0.3s ease; }
+  #cortinillaVacio { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #999; font-size: 22px; z-index: 3; text-align: center; padding: 20px; }
+</style>
+</head>
+<body>
+
+<div id="conectando">Conectando con el panel de control…</div>
+
+<div id="vistaBingo" class="hidden">
+  <div class="numero-box">
+    <div class="numero-actual" id="numeroActual">—</div>
+    <div class="cancion-info">
+      <div class="titulo" id="tituloActual">Todavía no ha sonado ninguna canción</div>
+      <div class="artista" id="artistaActual"></div>
+    </div>
+  </div>
+  <div class="figuras-row" id="figurasRow"></div>
+  <div class="llamados-wrap">
+    <div class="llamados-title">Números cantados</div>
+    <div class="llamados-list" id="llamadosList"></div>
+  </div>
+</div>
+
+<div id="vistaCortinilla" class="hidden">
+  <img class="slide" id="slideA">
+  <img class="slide" id="slideB">
+  <div id="dimOverlay"></div>
+  <div id="cortinillaVacio" class="hidden">Todavía no se cargaron fotos para la cortinilla.</div>
+</div>
+
+<script>
+const SYNC_CHANNEL = 'bingo_musical_sync_v1';
+
+const FIGURAS_LIB = [
+  { id: "horizontal", nombre: "Horizontal", patron: [0,0,0,0,0, 1,1,1,1,1, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0] },
+  { id: "doble-horizontal", nombre: "Doble horizontal", patron: [0,0,0,0,0, 1,1,1,1,1, 0,0,0,0,0, 1,1,1,1,1, 0,0,0,0,0] },
+  { id: "vertical", nombre: "Vertical", patron: [0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0] },
+  { id: "doble-vertical", nombre: "Doble vertical", patron: [0,1,0,1,0, 0,1,0,1,0, 0,1,0,1,0, 0,1,0,1,0, 0,1,0,1,0] },
+  { id: "diagonal-1", nombre: "Diagonal", patron: [1,0,0,0,0, 0,1,0,0,0, 0,0,1,0,0, 0,0,0,1,0, 0,0,0,0,1] },
+  { id: "diagonal-2", nombre: "Diagonal inversa", patron: [0,0,0,0,1, 0,0,0,1,0, 0,0,1,0,0, 0,1,0,0,0, 1,0,0,0,0] },
+  { id: "esquinas", nombre: "4 esquinas", patron: [1,0,0,0,1, 0,0,0,0,0, 0,0,0,0,0, 0,0,0,0,0, 1,0,0,0,1] },
+  { id: "cruz", nombre: "Cruz", patron: [0,0,1,0,0, 0,0,1,0,0, 1,1,1,1,1, 0,0,1,0,0, 0,0,1,0,0] },
+  { id: "equis", nombre: "X", patron: [1,0,0,0,1, 0,1,0,1,0, 0,0,1,0,0, 0,1,0,1,0, 1,0,0,0,1] },
+  { id: "marco", nombre: "Marco", patron: [1,1,1,1,1, 1,0,0,0,1, 1,0,0,0,1, 1,0,0,0,1, 1,1,1,1,1] },
+  { id: "corazon", nombre: "Corazón", patron: [0,1,0,1,0, 1,1,1,1,1, 1,1,1,1,1, 0,1,1,1,0, 0,0,1,0,0] },
+  { id: "lleno", nombre: "Cartón lleno", patron: [1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1, 1,1,1,1,1] }
+];
+
+const syncChannel = new BroadcastChannel(SYNC_CHANNEL);
+
+let estado = null;
+let modo = 'bingo';
+let config = { interval: 8, transition: 'fade', fit: 'cover', shuffle: false, dim: 0 };
+let fotoUrls = [];
+let order = [];
+let idx = 0;
+let timer = null;
+let current, next;
+
+function crearIconoFigura(patron) {
+  const cont = document.createElement('div');
+  cont.className = 'mini-icon';
+  patron.forEach(v => {
+    const c = document.createElement('div');
+    if (v) c.classList.add('on');
+    cont.appendChild(c);
+  });
+  return cont;
+}
+
+function renderBingo() {
+  if (!estado) return;
+  document.getElementById('conectando').classList.add('hidden');
+  document.getElementById('numeroActual').textContent = estado.numeroActual || '—';
+  document.getElementById('tituloActual').textContent = estado.cancionActual ? estado.cancionActual.t : 'Todavía no ha sonado ninguna canción';
+  document.getElementById('artistaActual').textContent = estado.cancionActual ? estado.cancionActual.a : '';
+
+  const figRow = document.getElementById('figurasRow');
+  figRow.innerHTML = '';
+  const activas = FIGURAS_LIB.filter(f => estado.figuras.enJuego.includes(f.id));
+  activas.forEach(f => {
+    const chip = document.createElement('div');
+    chip.className = 'figura-chip-p' + (estado.figuras.logradas.includes(f.id) ? ' lograda' : '');
+    chip.appendChild(crearIconoFigura(f.patron));
+    const label = document.createElement('span');
+    label.textContent = f.nombre;
+    chip.appendChild(label);
+    figRow.appendChild(chip);
+  });
+
+  const lista = document.getElementById('llamadosList');
+  lista.innerHTML = '';
+  const ordenados = estado.llamados.slice().sort((a, b) => a - b);
+  const ultimo = estado.llamados.length ? estado.llamados[estado.llamados.length - 1] : null;
+  ordenados.forEach(n => {
+    const b = document.createElement('div');
+    b.className = 'num-badge' + (n === ultimo ? ' reciente' : '');
+    b.textContent = n;
+    lista.appendChild(b);
+  });
+}
+
+function aplicarModo() {
+  document.getElementById('conectando').classList.add('hidden');
+  document.getElementById('vistaBingo').classList.toggle('hidden', modo !== 'bingo');
+  document.getElementById('vistaCortinilla').classList.toggle('hidden', modo !== 'cortinilla');
+  if (modo === 'cortinilla') {
+    document.getElementById('cortinillaVacio').classList.toggle('hidden', fotoUrls.length > 0);
+    if (fotoUrls.length) iniciarSlideshow();
+  } else {
+    detenerSlideshow();
+  }
+}
+
+function cargarFotos(files) {
+  fotoUrls.forEach(u => URL.revokeObjectURL(u));
+  fotoUrls = files.map(f => URL.createObjectURL(f));
+  if (modo === 'cortinilla') {
+    document.getElementById('cortinillaVacio').classList.toggle('hidden', fotoUrls.length > 0);
+    detenerSlideshow();
+    if (fotoUrls.length) iniciarSlideshow();
+  }
+}
+
+function aplicarConfigVisual() {
+  const slideA = document.getElementById('slideA'), slideB = document.getElementById('slideB');
+  [slideA, slideB].forEach(s => {
+    s.style.objectFit = config.fit === 'contain' ? 'contain' : 'cover';
+    s.classList.toggle('tr-none', config.transition === 'none');
+  });
+  document.getElementById('dimOverlay').style.opacity = (config.dim / 100).toString();
+}
+
+function construirOrden() {
+  order = fotoUrls.map((_, i) => i);
+  if (config.shuffle) {
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+  }
+  idx = 0;
+}
+
+function mostrarSiguiente() {
+  if (idx >= order.length) construirOrden();
+  const url = fotoUrls[order[idx]]; idx++;
+  next.src = url;
+  current.classList.remove('on');
+  next.classList.add('on');
+  const t = current; current = next; next = t;
+}
+
+function iniciarSlideshow() {
+  if (timer) return;
+  current = document.getElementById('slideA');
+  next = document.getElementById('slideB');
+  aplicarConfigVisual();
+  construirOrden();
+  if (!order.length) return;
+  const primero = fotoUrls[order[0]];
+  idx = 1;
+  current.src = primero;
+  current.classList.add('on');
+  const seg = Math.max(2, config.interval || 8);
+  timer = setInterval(mostrarSiguiente, seg * 1000);
+}
+
+function detenerSlideshow() {
+  if (timer) { clearInterval(timer); timer = null; }
+}
+
+syncChannel.onmessage = (e) => {
+  const msg = e.data;
+  if (msg.tipo === 'estado') { estado = msg.estado; renderBingo(); }
+  else if (msg.tipo === 'modo') { modo = msg.modo; aplicarModo(); }
+  else if (msg.tipo === 'fotos') { cargarFotos(msg.fotos); }
+  else if (msg.tipo === 'config') {
+    config = msg.config;
+    aplicarConfigVisual();
+    if (modo === 'cortinilla' && fotoUrls.length) { detenerSlideshow(); iniciarSlideshow(); }
+  }
+};
+
+window.addEventListener('beforeunload', () => {
+  syncChannel.postMessage({ tipo: 'desconectada' });
+});
+
+syncChannel.postMessage({ tipo: 'conectada' });
+const reintento = setInterval(() => {
+  if (!estado) syncChannel.postMessage({ tipo: 'conectada' });
+  else clearInterval(reintento);
+}, 1500);
+</script>
+</body>
+</html>
