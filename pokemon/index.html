@@ -223,6 +223,12 @@
     <input type="text" id="playlistInput" placeholder="https://music.youtube.com/playlist?list=PL...">
     <button id="loadBtn">Cargar playlist</button>
 
+    <div class="row2" style="align-items:end; margin-top:6px;">
+      <div><span class="field-label">Canciones del tablero</span><input type="number" id="boardSizeInput" value="75" min="24" max="200" style="margin-bottom:0;"></div>
+      <div><button id="readPlaylistBtn" type="button" style="margin-bottom:0;">Llenar lista desde la playlist</button></div>
+    </div>
+    <div id="readProgress" style="font-size:12px; color:#5A6B94; margin:6px 0 10px;">Toma las primeras N canciones de la playlist, en su mismo orden, y escribe la lista de arriba. Después revisala y tocá "Guardar lista".</div>
+
     <div class="note">
       <b>Importante:</b> el orden de esta lista tiene que coincidir con el orden de la playlist de YouTube,
       la canción número 1 de acá tiene que ser la primera de la playlist, y así. Poné la playlist en
@@ -568,6 +574,98 @@ document.getElementById('loadBtn').onclick = () => {
   localStorage.setItem(PLAYLIST_KEY, raw);
   loadPlaylist(listId);
   document.getElementById('configOverlay').classList.add('hidden');
+};
+
+// =================== Llenar la lista desde la playlist ===================
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function waitForPlaylistIds(listId) {
+  for (let i = 0; i < 60; i++) {
+    if (playerReady && player.getPlaylist) {
+      const ids = player.getPlaylist();
+      if (ids && ids.length) return ids;
+      if (i === 0 || i === 25) loadPlaylist(listId);
+    }
+    await sleep(250);
+  }
+  return null;
+}
+
+async function fetchJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+
+async function fetchVideoMeta(id) {
+  const watch = 'https://www.youtube.com/watch?v=' + id;
+  try { return await fetchJson('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(watch)); } catch (e) {}
+  try { return await fetchJson('https://noembed.com/embed?url=' + encodeURIComponent(watch)); } catch (e) {}
+  return null;
+}
+
+const JUNK_RE = /\s*[\(\[][^\)\]]*(official|oficial|video|vídeo|audio|lyric|letra|remaster|hd|4k|visualizer|en vivo)[^\)\]]*[\)\]]/gi;
+
+function metaToSong(meta) {
+  let author = (meta.author_name || '').trim();
+  let title = (meta.title || '').replace(JUNK_RE, '').trim();
+  if (/\s-\sTopic$/i.test(author)) {
+    author = author.replace(/\s-\sTopic$/i, '').trim();
+  } else {
+    author = author.replace(/\s*VEVO$/i, '').trim();
+    const idx = title.indexOf(' - ');
+    if (idx > 0) {
+      author = title.slice(0, idx).trim();
+      title = title.slice(idx + 3).trim();
+    }
+  }
+  author = author.replace(/\s-\s/g, ' ');
+  return { a: author || '???', t: title || '???' };
+}
+
+document.getElementById('readPlaylistBtn').onclick = async () => {
+  const btn = document.getElementById('readPlaylistBtn');
+  const prog = document.getElementById('readProgress');
+  const listId = extractListId(document.getElementById('playlistInput').value);
+  if (!listId) { prog.textContent = 'Pegá primero el link de la playlist.'; return; }
+  const size = Math.max(24, parseInt(document.getElementById('boardSizeInput').value) || 75);
+  if (!playerReady) { prog.textContent = 'El reproductor de YouTube todavía no cargó, esperá unos segundos.'; return; }
+
+  btn.disabled = true;
+  localStorage.setItem(PLAYLIST_KEY, document.getElementById('playlistInput').value);
+  prog.textContent = 'Cargando la playlist...';
+  const allIds = await waitForPlaylistIds(listId);
+  if (!allIds) {
+    prog.textContent = 'No se pudo leer la playlist. Revisá que esté en "No listado" y que el link sea correcto.';
+    btn.disabled = false;
+    return;
+  }
+  const ids = allIds.slice(0, size);
+  const results = new Array(ids.length);
+  let done = 0, next = 0, failed = 0;
+  async function worker() {
+    while (next < ids.length) {
+      const i = next++;
+      const meta = await fetchVideoMeta(ids[i]);
+      if (meta) results[i] = metaToSong(meta);
+      else { results[i] = { a: '???', t: 'Revisar video ' + ids[i] }; failed++; }
+      done++;
+      prog.textContent = 'Leyendo canciones: ' + done + ' de ' + ids.length + '...';
+    }
+  }
+  await Promise.all(Array.from({ length: 6 }, worker));
+
+  document.getElementById('songListInput').value = results.map(s => s.a + ' - ' + s.t).join('\n');
+  let msg = 'Listo: ' + ids.length + ' canciones.';
+  if (allIds.length < size) msg += ' La playlist solo tiene ' + allIds.length + ', así que el tablero va a ser de ' + allIds.length + '.';
+  else if (allIds.length > size) msg += ' La playlist tiene ' + allIds.length + ', se tomaron las primeras ' + size + '.';
+  if (failed) msg += ' ' + failed + ' no se pudieron leer y quedaron marcadas con ???, corregilas a mano.';
+  msg += ' Revisá la lista y tocá "Guardar lista y renumerar tablero".';
+  prog.textContent = msg;
+  btn.disabled = false;
 };
 
 function loadPlaylist(listId) {
