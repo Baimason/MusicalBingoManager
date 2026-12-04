@@ -1,0 +1,97 @@
+// Shared data for the Pokémon layer of the bingo (control panel, screen and phone Pokédex).
+// Three teams with the classic triangle: fuego > planta > agua > fuego.
+
+const POKE_TYPES = {
+  fuego:  { name: 'Fuego',  color: '#EE8130', dark: '#9C4A0E', strong: ['planta'] },
+  agua:   { name: 'Agua',   color: '#6390F0', dark: '#2A4FA0', strong: ['fuego'] },
+  planta: { name: 'Planta', color: '#7AC74C', dark: '#3F7A1E', strong: ['agua'] }
+};
+const POKE_TYPE_ORDER = ['fuego', 'agua', 'planta'];
+
+// where: 'carton' = printed in the center of a bingo card, 'suelto' = loose card hidden around the house.
+// rare: worth extra points in the Pokédex.
+// code: short code used in the QR url, so nobody can register a Pokémon by typing its number.
+const POKEMON = [
+  // Cartones: 7 fuego, 7 agua, 6 planta (20 cards)
+  { id: 4,   name: 'Charmander', type: 'fuego',  where: 'carton', code: '9fzfe' },
+  { id: 37,  name: 'Vulpix',     type: 'fuego',  where: 'carton', code: 'qn7dh' },
+  { id: 58,  name: 'Growlithe',  type: 'fuego',  where: 'carton', code: '2enfq' },
+  { id: 77,  name: 'Ponyta',     type: 'fuego',  where: 'carton', code: '5dy9u' },
+  { id: 5,   name: 'Charmeleon', type: 'fuego',  where: 'carton', code: 'ww7nt' },
+  { id: 126, name: 'Magmar',     type: 'fuego',  where: 'carton', code: 'esczx' },
+  { id: 78,  name: 'Rapidash',   type: 'fuego',  where: 'carton', code: 'wxejk' },
+  { id: 7,   name: 'Squirtle',   type: 'agua',   where: 'carton', code: 'eqtqp' },
+  { id: 54,  name: 'Psyduck',    type: 'agua',   where: 'carton', code: '57tvv' },
+  { id: 60,  name: 'Poliwag',    type: 'agua',   where: 'carton', code: 'w5mku' },
+  { id: 129, name: 'Magikarp',   type: 'agua',   where: 'carton', code: '2k25u' },
+  { id: 116, name: 'Horsea',     type: 'agua',   where: 'carton', code: '7282a' },
+  { id: 118, name: 'Goldeen',    type: 'agua',   where: 'carton', code: 'eqajr' },
+  { id: 120, name: 'Staryu',     type: 'agua',   where: 'carton', code: 'z95a7' },
+  { id: 1,   name: 'Bulbasaur',  type: 'planta', where: 'carton', code: 'njmn8' },
+  { id: 43,  name: 'Oddish',     type: 'planta', where: 'carton', code: 'up869' },
+  { id: 69,  name: 'Bellsprout', type: 'planta', where: 'carton', code: 'vs5fs' },
+  { id: 102, name: 'Exeggcute',  type: 'planta', where: 'carton', code: 'zeecs' },
+  { id: 2,   name: 'Ivysaur',    type: 'planta', where: 'carton', code: 'kfehy' },
+  { id: 114, name: 'Tangela',    type: 'planta', where: 'carton', code: '2pmas' },
+  // Sueltos por la casa: 5 fuego, 8 agua, 7 planta (one rare per type)
+  { id: 6,   name: 'Charizard',  type: 'fuego',  where: 'suelto', code: 'kjwe8' },
+  { id: 38,  name: 'Ninetales',  type: 'fuego',  where: 'suelto', code: 'bputv' },
+  { id: 59,  name: 'Arcanine',   type: 'fuego',  where: 'suelto', code: 'p4cxm' },
+  { id: 136, name: 'Flareon',    type: 'fuego',  where: 'suelto', code: '4ajhb' },
+  { id: 146, name: 'Moltres',    type: 'fuego',  where: 'suelto', code: '5kcr2', rare: true },
+  { id: 8,   name: 'Wartortle',  type: 'agua',   where: 'suelto', code: 'q2uz8' },
+  { id: 9,   name: 'Blastoise',  type: 'agua',   where: 'suelto', code: '848cs' },
+  { id: 55,  name: 'Golduck',    type: 'agua',   where: 'suelto', code: 'gn743' },
+  { id: 79,  name: 'Slowpoke',   type: 'agua',   where: 'suelto', code: 'fg9gp' },
+  { id: 86,  name: 'Seel',       type: 'agua',   where: 'suelto', code: 'r8825' },
+  { id: 134, name: 'Vaporeon',   type: 'agua',   where: 'suelto', code: '3st9k' },
+  { id: 130, name: 'Gyarados',   type: 'agua',   where: 'suelto', code: 'ttrt4' },
+  { id: 131, name: 'Lapras',     type: 'agua',   where: 'suelto', code: 'hhyuy', rare: true },
+  { id: 44,  name: 'Gloom',      type: 'planta', where: 'suelto', code: '5h3gn' },
+  { id: 45,  name: 'Vileplume',  type: 'planta', where: 'suelto', code: 'fbr8m' },
+  { id: 70,  name: 'Weepinbell', type: 'planta', where: 'suelto', code: 'gju57' },
+  { id: 71,  name: 'Victreebel', type: 'planta', where: 'suelto', code: 'e6cst' },
+  { id: 103, name: 'Exeggutor',  type: 'planta', where: 'suelto', code: 'x4rdg' },
+  { id: 46,  name: 'Paras',      type: 'planta', where: 'suelto', code: '6da65' },
+  { id: 3,   name: 'Venusaur',   type: 'planta', where: 'suelto', code: '2fvbe', rare: true }
+];
+
+// Card N gets CARD_ORDER[(N - 1) % length]. Interleaved so cards handed out in order spread across the teams.
+const CARD_ORDER = (() => {
+  const byType = {};
+  POKE_TYPE_ORDER.forEach(t => byType[t] = POKEMON.filter(p => p.where === 'carton' && p.type === t));
+  const rounds = Math.max(...POKE_TYPE_ORDER.map(t => byType[t].length));
+  const out = [];
+  for (let i = 0; i < rounds; i++) POKE_TYPE_ORDER.forEach(t => { if (byType[t][i]) out.push(byType[t][i]); });
+  return out;
+})();
+
+// Gym bosses. weakTo = teams that can attack it. Each team can attack exactly 2 of the 5 leaders.
+// Mewtwo has no weakness here, so everybody can win against him.
+const POKE_BOSSES = [
+  { id: 'brock',   leader: 'Brock',      pokeId: 95,  pokeName: 'Onix',      typeName: 'Roca',   typeColor: '#B6A136', weakTo: ['agua', 'planta'] },
+  { id: 'misty',   leader: 'Misty',      pokeId: 121, pokeName: 'Starmie',   typeName: 'Agua',   typeColor: '#6390F0', weakTo: ['planta'] },
+  { id: 'erika',   leader: 'Erika',      pokeId: 45,  pokeName: 'Vileplume', typeName: 'Planta', typeColor: '#7AC74C', weakTo: ['fuego'] },
+  { id: 'blaine',  leader: 'Blaine',     pokeId: 59,  pokeName: 'Arcanine',  typeName: 'Fuego',  typeColor: '#EE8130', weakTo: ['agua'] },
+  { id: 'lorelei', leader: 'Lorelei',    pokeId: 124, pokeName: 'Jynx',      typeName: 'Hielo',  typeColor: '#96D9D6', weakTo: ['fuego'] },
+  { id: 'mewtwo',  leader: 'Jefe final', pokeId: 150, pokeName: 'Mewtwo',    typeName: null,     typeColor: null,      weakTo: null }
+];
+
+const POKE_POINTS = { normal: 1, rare: 3, fullType: 2 };
+
+function pokeSprite(id) {
+  return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + id + '.png';
+}
+function pokeForCard(cardNum) {
+  return CARD_ORDER[(cardNum - 1) % CARD_ORDER.length];
+}
+function pokeByCode(code) {
+  return POKEMON.find(p => p.code === code) || null;
+}
+function typeBeats(a, b) {
+  return !!(a && b && POKE_TYPES[a].strong.includes(b));
+}
+// Teams that can attack a boss.
+function bossAttackers(boss) {
+  return boss.weakTo ? boss.weakTo.slice() : POKE_TYPE_ORDER.slice();
+}

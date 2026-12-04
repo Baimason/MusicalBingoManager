@@ -1,0 +1,11 @@
+# Bingo Pokémon
+
+Versión del bingo musical con una capa de Pokémon encima. Vive en esta carpeta para que el bingo musical de la raíz siga intacto, y guarda su estado con claves propias en el navegador, así que las dos versiones no se pisan.
+
+URL: https://baimason.github.io/MusicalBingoManager/pokemon/
+
+1. **Equipos**: Fuego, Agua y Planta, con el triángulo clásico (Fuego le gana a Planta, Planta a Agua, Agua a Fuego). El color del centro del cartón dice el equipo.
+2. **Cartones**: con "Modo Pokémon" activo en Generar cartones, el cartón N siempre lleva el mismo Pokémon (ver `pokemon-data.js`) y un QR de la Pokédex en la esquina.
+3. **Sueltos**: el mismo panel genera 20 cartoncitos con QR para esconder por la casa, 8 por hoja carta.
+4. **Pokédex** (`dex.html`): un teléfono por equipo escanea los QR con la cámara. Puntos: 1 por Pokémon, 3 por los raros (Moltres, Lapras, Venusaur), 2 extra por completar un tipo. "Mostrar al anfitrión" enseña el total en grande.
+5. **Panel Pokémon** del control: batallas de desempate (dado más 2 por cada rival al que le gana por tipo), jefes de gimnasio entre rondas que sortean un premio entre los cartones con ventaja (cada equipo puede atacar a 2 de los 5 líderes, y a Mewtwo atacan todos) y la referencia de quién es quién. Todo se anima en `pantalla.html`.

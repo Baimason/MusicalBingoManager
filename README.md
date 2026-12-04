@@ -22,6 +22,10 @@ Desde el botón **Generar cartones**:
 3. Subí esa plantilla, opcionalmente imágenes para el centro de cada cartón, elegí cuántos cartones y cuántos por hoja.
 4. Generar PDF arma el archivo listo para imprimir, con las canciones y números sacados de la lista configurada.
 
+## Bingo Pokémon
+
+En la carpeta [`pokemon/`](pokemon/) hay una versión con Pokémon en el centro, Pokédex por QR y batallas por tipo. Se abre en https://baimason.github.io/MusicalBingoManager/pokemon/ y no toca nada de esta versión.
+
 ## Notas técnicas
 
 - El reproductor usa la YouTube IFrame API, por eso necesita servirse desde una dirección http (GitHub Pages, o `python3 -m http.server` en local), abrir el archivo directo (`file://`) tira un Error 153.
