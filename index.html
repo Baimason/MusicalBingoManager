@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <title>Control de Bingo Musical</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="pokemon-data.js"></script>
 <style>
   :root {
     --cream: #FFFBF2;
@@ -122,6 +124,29 @@
   .cortinilla-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; gap: 12px; }
   .cortinilla-row:last-of-type { border-bottom: none; }
   #cortinillaPanel input[type=number] { width: 70px; padding: 6px; }
+
+  #pokeOverlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  #pokeOverlay.hidden, .poke-tab.hidden { display: none; }
+  #pokePanel { background: white; border: 3px solid var(--outline); border-radius: 16px; padding: 20px; max-width: 640px; width: 92%; max-height: 88vh; overflow-y: auto; }
+  #pokePanel input[type=text], #pokePanel input[type=number] { width: 100%; padding: 10px; font-size: 15px; border: 2px solid #ccc; border-radius: 8px; margin-bottom: 8px; font-family: inherit; }
+  #pokePanel > button, .poke-tab > button { width: 100%; padding: 10px; font-size: 15px; margin-top: 6px; }
+  .poke-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .poke-tabs button { flex: 1; padding: 8px; font-size: 13px; background: #eee; }
+  .poke-tabs button.on { background: var(--gold); }
+  .poke-preview { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 6px; }
+  .poke-chip { display: flex; align-items: center; gap: 6px; border: 2px solid var(--outline); border-radius: 12px; padding: 4px 10px 4px 4px; font-size: 13px; font-weight: bold; }
+  .poke-chip img { width: 36px; height: 36px; object-fit: contain; }
+  .poke-result { margin-top: 10px; font-size: 14px; }
+  .poke-result .win { font-size: 18px; font-weight: 900; color: #C0262D; }
+  .boss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
+  .boss-card { border: 2px solid var(--outline); border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; background: var(--cream); }
+  .boss-card:hover { background: #FFE9C2; }
+  .boss-card img { width: 64px; height: 64px; object-fit: contain; }
+  .boss-card .ld { font-weight: bold; font-size: 13px; }
+  .boss-card .pk { font-size: 12px; color: #8a7a5c; }
+  .ref-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px; font-size: 12px; }
+  .ref-list div { border-left: 6px solid #ccc; padding: 2px 6px; background: #faf7f0; border-radius: 4px; }
+  .type-pill { display: inline-block; padding: 1px 8px; border-radius: 8px; border: 1px solid var(--outline); font-size: 11px; font-weight: bold; }
 </style>
 </head>
 <body>
@@ -132,6 +157,7 @@
     <div class="subtitle">Panel de control del anfitrión</div>
   </div>
   <div class="topbar-actions">
+    <button id="pokeToggle" style="background:#EE5A52; color:white;">Pokémon</button>
     <button id="cardsToggle">Cartones</button>
     <button id="figurasLibToggle">Figuras</button>
     <button id="cortinillaCfgToggle">Cortinilla</button>
@@ -226,7 +252,7 @@
     <div id="stickersCount" style="font-size:12px; color:#8a7a5c; margin-bottom:10px;"></div>
 
     <div class="row2">
-      <div><span class="field-label">Cantidad de cartones</span><input type="number" id="numCardsInput" value="50" min="1" max="500"></div>
+      <div><span class="field-label">Cantidad de cartones</span><input type="number" id="numCardsInput" value="20" min="1" max="500"></div>
       <div><span class="field-label">Por hoja</span>
         <select id="perPageInput"><option value="4">4</option><option value="1">1</option><option value="2">2</option></select>
       </div>
@@ -243,9 +269,74 @@
       <div style="font-size:12px; color:#8a7a5c;">Estos valores son en píxeles de la imagen de plantilla que subiste, son los que ya usamos para este bingo. Si subís otra plantilla de otro tamaño, ajustalos.</div>
     </details>
 
+    <div class="note" style="margin-bottom:10px;">
+      <label style="display:flex; gap:8px; align-items:center; font-weight:bold;">
+        <input type="checkbox" id="pokeCardsInput" checked style="width:auto; margin:0;">
+        Modo Pokémon: Pokémon automático en el centro, color de su tipo y QR de la Pokédex
+      </label>
+      <div style="font-size:12px; margin-top:6px;">Con esto activo se ignoran las imágenes para el centro. El cartón N lleva siempre el mismo Pokémon, así las batallas del panel Pokémon saben quién es quién. La URL de la Pokédex se configura en el panel Pokémon.</div>
+      <div class="row4" style="margin-top:8px;">
+        <div><span class="field-label">QR tamaño</span><input type="number" id="qrSizeInput" value="190"></div>
+        <div><span class="field-label">QR X</span><input type="number" id="qrXInput" placeholder="auto"></div>
+        <div><span class="field-label">QR Y</span><input type="number" id="qrYInput" placeholder="auto"></div>
+        <div><span class="field-label">&nbsp;</span><span style="font-size:11px; color:#8a7a5c;">Vacío = esquina inferior derecha</span></div>
+      </div>
+      <button id="generateLooseBtn" type="button">Generar cartoncitos sueltos para esconder (PDF)</button>
+    </div>
+
     <button id="generateCardsBtn">Generar PDF</button>
     <div id="cardsProgress" style="font-size:13px; text-align:center; margin-top:6px;"></div>
     <button id="closeCardsBtn" style="background:#eee;">Cerrar</button>
+  </div>
+</div>
+
+<div id="pokeOverlay" class="hidden">
+  <div id="pokePanel">
+    <h2 style="margin-top:0; color:#C0262D;">Pokémon</h2>
+    <div class="poke-tabs">
+      <button data-tab="batalla" class="on">Batalla</button>
+      <button data-tab="jefe">Jefe</button>
+      <button data-tab="ref">Referencia</button>
+      <button data-tab="ajustes">Ajustes</button>
+    </div>
+
+    <div class="poke-tab" id="tab-batalla">
+      <div class="note">Para desempates. Escribí los números de cartón que empataron. Cada Pokémon tira un dado de 1 a 6 y suma 2 por cada rival al que le gana por tipo. Si vuelven a empatar, se repite entre los empatados.</div>
+      <span class="field-label" style="margin-top:10px;">Cartones en empate (separados por coma)</span>
+      <input type="text" id="battleCardsInput" placeholder="Ej: 3, 12">
+      <div id="battlePreview" class="poke-preview"></div>
+      <button id="battleBtn">Pelear en pantalla</button>
+      <div id="battleResult" class="poke-result"></div>
+    </div>
+
+    <div class="poke-tab hidden" id="tab-jefe">
+      <div class="note">Entre rondas: aparece un líder de gimnasio. Solo los cartones con ventaja de tipo contra su Pokémon pueden atacarlo, y se sortea un premio entre ellos. Mewtwo no tiene debilidad, así que entran todos.</div>
+      <span class="field-label" style="margin-top:10px;">Excluir cartones (opcional, por ejemplo los que ya ganaron)</span>
+      <input type="text" id="bossExcludeInput" placeholder="Ej: 5, 17">
+      <div class="boss-grid" id="bossGrid"></div>
+      <div id="bossResult" class="poke-result"></div>
+    </div>
+
+    <div class="poke-tab hidden" id="tab-ref">
+      <span class="field-label">Tabla de tipos</span>
+      <div id="refTypes" style="font-size:13px; margin-bottom:12px;"></div>
+      <span class="field-label">Cartones</span>
+      <div id="refCards" class="ref-list"></div>
+      <span class="field-label" style="margin-top:12px;">Sueltos para esconder</span>
+      <div id="refLoose" class="ref-list"></div>
+    </div>
+
+    <div class="poke-tab hidden" id="tab-ajustes">
+      <span class="field-label">Cantidad de cartones en juego</span>
+      <input type="number" id="pokeNumCardsInput" min="1" max="500">
+      <span class="field-label">URL pública de la Pokédex (la que van a abrir los QR)</span>
+      <input type="text" id="dexUrlInput">
+      <div class="note">Tiene que ser la dirección de GitHub Pages donde esté publicado este branch. Si cambiás esta URL, hay que volver a imprimir cartones y sueltos.</div>
+      <button id="pokeSaveBtn" style="margin-top:10px;">Guardar ajustes</button>
+    </div>
+
+    <button id="pokeScreenBackBtn" style="background:#eee;">Volver la pantalla al bingo</button>
+    <button id="closePokeBtn" style="background:#eee;">Cerrar</button>
   </div>
 </div>
 
@@ -956,7 +1047,7 @@ function buildStickerSequence(n) {
   return seq.slice(0, n);
 }
 
-function drawCard(canvas, cardNum, cardSongs, stickerImg, gx0, gy0, gx1, gy1) {
+function drawCard(canvas, cardNum, cardSongs, stickerImg, gx0, gy0, gx1, gy1, centerFill) {
   const W = templateImg.naturalWidth, H = templateImg.naturalHeight;
   canvas.width = W;
   canvas.height = H;
@@ -978,7 +1069,7 @@ function drawCard(canvas, cardNum, cardSongs, stickerImg, gx0, gy0, gx1, gy1) {
 
       if (r === 2 && c === 2) {
         drawRoundedRect(ctx, bx, by, bw, bh, 14);
-        ctx.fillStyle = CREAM; ctx.fill();
+        ctx.fillStyle = centerFill || CREAM; ctx.fill();
         ctx.lineWidth = 3; ctx.strokeStyle = OUTLINE; ctx.stroke();
         if (stickerImg) {
           const targetH = bh * 0.92;
@@ -1063,7 +1154,20 @@ document.getElementById('generateCardsBtn').onclick = async () => {
   const btn = document.getElementById('generateCardsBtn');
   btn.disabled = true;
 
-  const stickerSeq = stickerImgs.length ? buildStickerSequence(numCards) : [];
+  const pokeMode = document.getElementById('pokeCardsInput').checked;
+  let pokeImgs = null;
+  if (pokeMode) {
+    progress.textContent = 'Cargando imágenes de los Pokémon...';
+    try {
+      pokeImgs = await loadCardPokemonImages(numCards);
+    } catch (err) {
+      alert('No se pudieron cargar las imágenes de los Pokémon, revisá la conexión a internet.');
+      btn.disabled = false;
+      progress.textContent = '';
+      return;
+    }
+  }
+  const stickerSeq = (!pokeMode && stickerImgs.length) ? buildStickerSequence(numCards) : [];
   const canvas = document.createElement('canvas');
   const cardW_in = templateImg.naturalWidth / 300;
   const cardH_in = templateImg.naturalHeight / 300;
@@ -1093,8 +1197,14 @@ document.getElementById('generateCardsBtn').onclick = async () => {
 
   for (let i = 0; i < numCards; i++) {
     const cardSongs = sampleWithoutReplacement(SONGS, 24);
-    const sticker = stickerSeq.length ? stickerSeq[i] : null;
-    drawCard(canvas, i + 1, cardSongs, sticker, gx0, gy0, gx1, gy1);
+    if (pokeMode) {
+      const poke = pokeForCard(i + 1);
+      drawCard(canvas, i + 1, cardSongs, pokeImgs[i], gx0, gy0, gx1, gy1, lightenHex(POKE_TYPES[poke.type].color, 0.55));
+      drawCardQR(canvas, poke);
+    } else {
+      const sticker = stickerSeq.length ? stickerSeq[i] : null;
+      drawCard(canvas, i + 1, cardSongs, sticker, gx0, gy0, gx1, gy1);
+    }
     const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
 
     const posIdx = i % perPage;
@@ -1106,10 +1216,11 @@ document.getElementById('generateCardsBtn').onclick = async () => {
     if (i % 5 === 0) await new Promise(r => setTimeout(r, 0));
   }
 
-  pdf.save('bingo_musical_cartones.pdf');
+  pdf.save(pokeMode ? 'bingo_pokemon_cartones.pdf' : 'bingo_musical_cartones.pdf');
   progress.textContent = 'Listo, se descargó el PDF con ' + numCards + ' cartones.';
   btn.disabled = false;
 };
 </script>
+<script src="pokemon-control.js"></script>
 </body>
 </html>

@@ -22,6 +22,17 @@ Desde el botón **Generar cartones**:
 3. Subí esa plantilla, opcionalmente imágenes para el centro de cada cartón, elegí cuántos cartones y cuántos por hoja.
 4. Generar PDF arma el archivo listo para imprimir, con las canciones y números sacados de la lista configurada.
 
+## Modo Pokémon (branch `pokemon`)
+
+Capa extra para un bingo con Pokémon en la casilla central:
+
+1. **Cartones**: con "Modo Pokémon" activo en Generar cartones, el cartón N siempre lleva el mismo Pokémon (ver `pokemon-data.js`), el centro toma el color de su tipo (ese es el equipo) y se imprime un QR de la Pokédex en la esquina.
+2. **Sueltos**: el mismo panel genera 20 cartoncitos con QR para esconder por la casa (8 por hoja carta).
+3. **Pokédex** (`dex.html`): cada equipo usa un teléfono, escanea los QR con la cámara y la página registra los Pokémon en el navegador. Puntos: 1 por Pokémon, 3 por los raros, 2 extra por completar un tipo. "Mostrar al anfitrión" enseña el total en grande.
+4. **Panel Pokémon** en el control: batallas de desempate por tipo y dado, jefes de gimnasio entre rondas que sortean un premio entre los cartones con ventaja de tipo, y la referencia de quién es quién. Todo se anima en `pantalla.html`.
+
+Los teléfonos necesitan abrir `dex.html` desde internet, así que para el evento GitHub Pages tiene que estar sirviendo este branch (Settings > Pages > Branch: `pokemon`) o hay que mergearlo a `main`. La URL que va dentro de los QR se configura en Pokémon > Ajustes.
+
 ## Notas técnicas
 
 - El reproductor usa la YouTube IFrame API, por eso necesita servirse desde una dirección http (GitHub Pages, o `python3 -m http.server` en local), abrir el archivo directo (`file://`) tira un Error 153.
