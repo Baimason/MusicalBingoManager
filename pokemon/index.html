@@ -642,7 +642,7 @@ function metaToSong(meta) {
 }
 
 let lastReadSongs = null;
-let testPlayer = null, testPlayerReady = null, testWaiter = null;
+let testPlayer = null, testPlayerReady = null, testWaiter = null, testGrace = null;
 
 function ensureTestPlayer() {
   if (testPlayerReady) return testPlayerReady;
@@ -652,7 +652,13 @@ function ensureTestPlayer() {
       playerVars: { mute: 1, playsinline: 1, rel: 0 },
       events: {
         onReady: () => { testPlayer.mute(); resolve(); },
-        onStateChange: e => { if (testWaiter && (e.data === 1 || e.data === 3)) testWaiter('ok'); },
+        // Blocked videos go to buffering (3) and then fire error 150 a moment later,
+        // so buffering alone only counts as playable after a short grace period.
+        onStateChange: e => {
+          if (!testWaiter) return;
+          if (e.data === 1) testWaiter('ok');
+          else if (e.data === 3 && !testGrace) { const w = testWaiter; testGrace = setTimeout(() => { if (testWaiter === w) w('ok'); }, 2000); }
+        },
         onError: e => { if (testWaiter) testWaiter('error:' + e.data); }
       }
     });
@@ -665,7 +671,7 @@ async function checkPlayable(id) {
   await ensureTestPlayer();
   const result = await new Promise(resolve => {
     const timer = setTimeout(() => resolve('timeout'), 9000);
-    testWaiter = r => { clearTimeout(timer); resolve(r); };
+    testWaiter = r => { clearTimeout(timer); clearTimeout(testGrace); testGrace = null; testWaiter = null; resolve(r); };
     testPlayer.mute();
     testPlayer.loadVideoById(id);
   });
