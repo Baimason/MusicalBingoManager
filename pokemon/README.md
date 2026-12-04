@@ -9,3 +9,12 @@ URL: https://baimason.github.io/MusicalBingoManager/pokemon/
 3. **Sueltos**: el mismo panel genera 20 cartoncitos con QR para esconder por la casa, 8 por hoja carta.
 4. **Pokédex** (`dex.html`): cada persona usa su teléfono, pone su nombre y escanea los QR con la cámara. Hay sorpresas con probabilidades configurables en `POKE_ODDS` (`pokemon-data.js`): shiny (+2 puntos), Ditto disfrazado (+2, una vez por persona), captura doble y recaptura para intentar el shiny cada 5 minutos. Puntos: 1 por Pokémon, 3 por cada pájaro legendario (Articuno, Zapdos, Moltres), 2 extra por completar un tipo o los 3 legendarios. "Mostrar al anfitrión" enseña el total en grande.
 5. **Panel Pokémon** del control: batallas de desempate (dado más 2 por cada rival al que le gana por tipo), jefes de gimnasio entre rondas que sortean un premio entre los cartones con ventaja (cada equipo puede atacar a 2 de los 5 líderes, y a Mewtwo atacan todos) y la referencia de quién es quién. Todo se anima en `pantalla.html`.
+
+## Extras sin internet
+
+1. **Evolución**: recapturar un Pokémon 3 veces (cada 5 minutos) lo hace evolucionar, y la evolución queda registrada como captura.
+2. **Huevos**: 5 tarjetas de huevo en el PDF de sueltos. Eclosionan a los 15 minutos con un Pokémon al azar, con más probabilidad de shiny.
+3. **MissingNo.**: una tarjeta que "rompe" la Pokédex unos segundos y después da 10 minutos de shiny mucho más frecuente.
+4. **Pokéflauta**: con la canción de la mitad del bingo, la pantalla muestra a Snorlax con un QR que solo sirve unos minutos. Se maneja desde Pokémon > Pokéflauta.
+
+Todo se ajusta en `POKE_ODDS` (`pokemon-data.js`).

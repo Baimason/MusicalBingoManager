@@ -92,6 +92,48 @@ const POKE_ODDS = {
 };
 const DITTO = { id: 132, name: 'Ditto' };
 
+// =================== Extras (no internet needed) ===================
+
+Object.assign(POKE_ODDS, {
+  evolveScans: 3,        // successful re-captures (each after the cooldown) needed to evolve
+  eggHatchMin: 15,       // minutes until an egg hatches
+  eggShiny: 8,           // shiny odds for a hatched Pokémon
+  missingnoBoostMin: 10, // minutes of boosted shiny odds after finding MissingNo
+  missingnoShinyDiv: 3,  // shiny odds are divided by this while boosted (1/25 becomes 1/8)
+  fluteMin: 5            // minutes the Snorlax QR stays valid on the TV
+});
+Object.assign(POKE_POINTS, { snorlax: 3, missingno: 1 });
+
+// Base form id -> evolved form id. Only evolutions whose result is in the Pokédex.
+const POKE_EVOLUTIONS = { 4: 5, 5: 6, 37: 38, 58: 59, 77: 78, 7: 8, 8: 9, 54: 55, 129: 130, 43: 44, 44: 45, 69: 70, 70: 71, 102: 103 };
+
+// Hidden egg cards and the MissingNo card. Each phone can collect each egg once.
+const EGG_CODES = ['7ha4w', '29cde', 'vx2pd', '2wv7c', 'ej8ca'];
+const MISSINGNO_CODE = 'sbexa';
+const SNORLAX = { id: 143, name: 'Snorlax' };
+
+// Pokéflauta: the TV shows a QR whose code carries its own expiry, signed with this secret,
+// so phones can check it offline. Not real security, just enough so nobody types it by hand.
+const FLUTE_SECRET = 'pokeflauta-vtw5b-96zjw';
+function simpleHash(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(36);
+}
+function fluteToken(expiresMs) {
+  const e = Math.floor(expiresMs / 1000).toString(36);
+  return 'zz' + e + '.' + simpleHash(FLUTE_SECRET + e);
+}
+// Returns 'ok', 'expired' or 'invalid'.
+function checkFluteToken(code) {
+  const m = /^zz([0-9a-z]+)\.([0-9a-z]+)$/.exec(code);
+  if (!m || simpleHash(FLUTE_SECRET + m[1]) !== m[2]) return 'invalid';
+  return Date.now() <= parseInt(m[1], 36) * 1000 + 60000 ? 'ok' : 'expired';
+}
+function pokeById(id) {
+  return POKEMON.find(p => p.id === id) || null;
+}
+
 function pokeShinySprite(id) {
   return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/' + id + '.png';
 }

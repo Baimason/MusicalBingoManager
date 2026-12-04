@@ -75,6 +75,13 @@
   .pk-roul-card { display: flex; align-items: center; gap: 24px; text-align: left; }
   .pk-roul-card img { width: min(12vw, 18vh) !important; height: min(12vw, 18vh) !important; }
 
+  #flautaBox { position: fixed; right: 2vw; bottom: 3vh; z-index: 60; display: flex; align-items: center; gap: 2vw; background: white; border: 5px solid var(--outline); border-radius: 26px; padding: 2vh 2vw; box-shadow: 0 10px 40px rgba(0,0,0,.3); animation: flIn .7s cubic-bezier(.2,1.6,.4,1); max-width: 70vw; }
+  @keyframes flIn { 0% { transform: translateY(40vh); } 100% { transform: translateY(0); } }
+  #flautaImg { width: min(16vw, 26vh); height: min(16vw, 26vh); object-fit: contain; animation: snore 2.4s ease-in-out infinite; }
+  @keyframes snore { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06, .97); } }
+  #flautaQR { width: min(22vw, 36vh); height: min(22vw, 36vh); image-rendering: pixelated; }
+  .fl-title { font-size: min(3.2vw, 5vh); font-weight: 900; color: var(--accent); }
+  .fl-sub { font-size: min(1.6vw, 2.6vh); font-weight: bold; max-width: 18vw; }
   /* ===== Pokémon theme ===== */
   :root { --cream: #FFFFFF; --outline: #1D2C5E; --gold: #FFCB05; --accent: #E3350D; --text: #1D2C5E; --bg: #EEF3FB; --poke-blue: #2A75BB; }
   body { background: var(--bg); }
@@ -118,7 +125,13 @@
 </div>
 
 <div id="vistaPoke" class="hidden"></div>
+<div id="flautaBox" class="hidden">
+  <img id="flautaImg" alt="">
+  <div class="fl-text"><div class="fl-title">¡Snorlax despertó!</div><div class="fl-sub">Sonó la Pokéflauta. Escanealo antes de que termine la canción</div></div>
+  <canvas id="flautaQR" width="600" height="600"></canvas>
+</div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="pokemon-data.js"></script>
 <script>
 const SYNC_CHANNEL = 'bingo_pokemon_sync_v1';
@@ -347,6 +360,20 @@ async function animarJefe(ev, run) {
   document.getElementById('pkBanner').innerHTML = '<div class="pk-banner">¡' + w.name + ' derrota a ' + b.pokeName + '!</div>';
 }
 
+function mostrarFlauta(msg) {
+  const cv = document.getElementById('flautaQR');
+  const ctx = cv.getContext('2d');
+  const qr = qrcode(0, 'M'); qr.addData(msg.url); qr.make();
+  const n = qr.getModuleCount(), q = 2, cell = cv.width / (n + q * 2);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(Math.floor((c + q) * cell), Math.floor((r + q) * cell), Math.ceil(cell), Math.ceil(cell));
+  document.getElementById('flautaImg').src = pokeSprite(SNORLAX.id);
+  const box = document.getElementById('flautaBox');
+  box.classList.remove('hidden');
+  clearTimeout(mostrarFlauta._t);
+  mostrarFlauta._t = setTimeout(() => box.classList.add('hidden'), Math.max(0, msg.expires - Date.now()));
+}
+
 function mostrarPoke(ev) {
   const run = ++pokeRun;
   document.getElementById('conectando').classList.add('hidden');
@@ -359,6 +386,8 @@ syncChannel.onmessage = (e) => {
   const msg = e.data;
   if (msg.tipo === 'poke') { mostrarPoke(msg.evento); return; }
   if (msg.tipo === 'pokeCerrar') { cerrarPoke(); return; }
+  if (msg.tipo === 'flauta') { mostrarFlauta(msg); return; }
+  if (msg.tipo === 'flautaFin') { document.getElementById('flautaBox').classList.add('hidden'); return; }
   if (msg.tipo === 'estado') { estado = msg.estado; renderBingo(); }
   else if (msg.tipo === 'modo') { modo = msg.modo; aplicarModo(); }
   else if (msg.tipo === 'fotos') { cargarFotos(msg.fotos); }

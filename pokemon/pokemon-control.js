@@ -81,6 +81,62 @@ function drawCardQR(canvas, poke) {
 
 // =================== Loose cards PDF ===================
 
+function drawEgg(ctx, cx, cy, s) {
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(cx, cy + 0.06 * s, 0.4 * s, 0.5 * s, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#FFF6DD'; ctx.fill(); ctx.lineWidth = 0.04 * s; ctx.strokeStyle = '#1A1A1A'; ctx.stroke();
+  ctx.fillStyle = '#7AC74C';
+  [[-0.16, -0.12, 0.1, 0.08], [0.12, 0.16, 0.13, 0.1], [-0.1, 0.32, 0.07, 0.05], [0.16, -0.2, 0.06, 0.05]].forEach(([x, y, rx, ry]) => {
+    ctx.beginPath(); ctx.ellipse(cx + x * s, cy + y * s, rx * s, ry * s, 0, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawMissingno(ctx, cx, cy, s) {
+  let seed = 7; const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const pal = ['#1A1A1A', '#5B4A8B', '#B8B8B8', '#FFFFFF', '#8E6FD8'];
+  const bw = s / 10, bh = s / 15;
+  for (let y = 0; y < 14; y++) for (let x = 0; x < 7; x++) {
+    if (x > 4 && y < 5) continue;
+    ctx.fillStyle = pal[Math.floor(r() * pal.length)];
+    ctx.fillRect(cx - s * 0.35 + x * bw, cy - s * 0.5 + y * bh, bw + 1, bh + 1);
+  }
+}
+
+// Special loose cards that are not Pokémon: eggs and MissingNo.
+function drawSpecialCard(canvas, kind, code) {
+  const W = 1125, H = 750;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const glitch = kind === 'missingno';
+  const color = glitch ? '#5B4A8B' : '#E9DCC0';
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.setLineDash([14, 10]); ctx.strokeStyle = '#BBBBBB'; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, W - 3, H - 3); ctx.restore();
+  drawRoundedRect(ctx, 24, 24, W - 48, H - 48, 34);
+  ctx.fillStyle = glitch ? '#F1EEF7' : '#FFFBF2'; ctx.fill();
+  ctx.lineWidth = 10; ctx.strokeStyle = color; ctx.stroke();
+  ctx.save(); drawRoundedRect(ctx, 24, 24, W - 48, H - 48, 34); ctx.clip();
+  ctx.fillStyle = color; ctx.fillRect(24, 24, W - 48, 108);
+  if (glitch) {
+    for (let i = 0; i < 26; i++) { ctx.fillStyle = ['#f0f', '#0ff', '#1A1A1A', '#fff'][i % 4]; ctx.fillRect(24 + Math.random() * (W - 48), 24 + Math.random() * (H - 48), 20 + Math.random() * 120, 6 + Math.random() * 14); }
+  }
+  ctx.restore();
+  ctx.fillStyle = glitch ? '#FFFFFF' : '#1A1A1A';
+  ctx.textAlign = 'left'; ctx.font = 'bold 44px ' + (glitch ? 'monospace' : 'Arial');
+  ctx.fillText(glitch ? '¡¿Un P0kém0n salvaj3?!' : '¡Encontraste un huevo!', 60, 96);
+  ctx.beginPath(); ctx.arc(300, 400, 220, 0, Math.PI * 2);
+  ctx.fillStyle = glitch ? '#DCD3EE' : '#E8F5DC'; ctx.fill();
+  if (glitch) drawMissingno(ctx, 300, 400, 360); else drawEgg(ctx, 300, 390, 360);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#1A1A1A'; ctx.font = 'bold 54px ' + (glitch ? 'monospace' : 'Arial');
+  ctx.fillText(glitch ? 'MISSINGNO.' : 'Huevo', 300, 682);
+  const qs = 440, qx = W - qs - 70, qy = 160;
+  drawQR(ctx, pokeCfg.dexUrl + '#' + code, qx, qy, qs);
+  ctx.font = 'bold 30px Arial';
+  ctx.fillText(glitch ? 'Esc4neá s1 te atrev3s' : 'Escaneá con tu Pokédex', qx + qs / 2, qy + qs + 46);
+  ctx.font = '26px Arial'; ctx.fillStyle = '#5A5A5A';
+  ctx.fillText(glitch ? '???' : 'Eclosiona en ' + POKE_ODDS.eggHatchMin + ' min', qx + qs / 2, qy + qs + 86);
+}
+
 function drawLooseCard(canvas, poke, img) {
   const W = 1125, H = 750;
   canvas.width = W; canvas.height = H;
@@ -160,17 +216,21 @@ async function generateLoosePDF() {
   const pdf = new jsPDF({ unit: 'in', format: 'letter' });
   const cw = 3.75, ch = 2.5, left = 0.5, top = 0.5;
   const canvas = document.createElement('canvas');
-  for (let i = 0; i < loose.length; i++) {
-    drawLooseCard(canvas, loose[i], imgs[i]);
+  const items = loose.map((p, i) => ({ p, img: imgs[i] }))
+    .concat(EGG_CODES.map(code => ({ special: 'egg', code })))
+    .concat([{ special: 'missingno', code: MISSINGNO_CODE }]);
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.special) drawSpecialCard(canvas, it.special, it.code); else drawLooseCard(canvas, it.p, it.img);
     const pos = i % 8;
     if (i > 0 && pos === 0) pdf.addPage();
     const col = pos % 2, row = Math.floor(pos / 2);
     pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', left + col * cw, top + row * ch, cw, ch);
-    progress.textContent = 'Generando suelto ' + (i + 1) + ' de ' + loose.length + '...';
+    progress.textContent = 'Generando suelto ' + (i + 1) + ' de ' + items.length + '...';
     await new Promise(r => setTimeout(r, 0));
   }
   pdf.save('pokemon_sueltos.pdf');
-  progress.textContent = 'Listo, se descargó el PDF con ' + loose.length + ' Pokémon sueltos.';
+  progress.textContent = 'Listo, se descargó el PDF con ' + loose.length + ' Pokémon sueltos, ' + EGG_CODES.length + ' huevos y MissingNo.';
   btn.disabled = false;
 }
 
@@ -288,6 +348,8 @@ function renderReference() {
     d.textContent = p.name + (p.rare ? ' ★' : '');
     rl.appendChild(d);
   });
+  EGG_CODES.forEach((code, i) => { const d = document.createElement('div'); d.style.borderLeftColor = '#E9DCC0'; d.textContent = 'Huevo ' + (i + 1); rl.appendChild(d); });
+  const mn = document.createElement('div'); mn.style.borderLeftColor = '#5B4A8B'; mn.textContent = 'MissingNo. (escondelo bien)'; rl.appendChild(mn);
 }
 
 function openPokePanel() {
@@ -332,3 +394,63 @@ document.getElementById('pokeSaveBtn').onclick = () => {
 };
 
 document.getElementById('generateLooseBtn').onclick = generateLoosePDF;
+
+
+// =================== Pokéflauta (Snorlax a media partida) ===================
+
+const FLUTE_KEY = 'bingo_pokemon_flute_v1';
+let fluteState = (() => { try { return JSON.parse(localStorage.getItem(FLUTE_KEY) || 'null') || { done: false }; } catch (e) { return { done: false }; } })();
+let fluteActive = null; // { url, expires, song }
+
+function saveFlute() { localStorage.setItem(FLUTE_KEY, JSON.stringify(fluteState)); }
+
+function fluteTarget() { return Math.max(1, Math.ceil(SONGS.length / 2)); }
+
+function renderFluteStatus() {
+  const el = document.getElementById('fluteStatus');
+  if (!el) return;
+  if (fluteActive && Date.now() < fluteActive.expires) el.textContent = 'Snorlax está despierto en la pantalla ahora mismo.';
+  else if (fluteState.done) el.textContent = 'La Pokéflauta ya sonó en esta partida.';
+  else el.textContent = 'Va a sonar con la canción número ' + fluteTarget() + ' que se cante (van ' + called.length + ').';
+}
+
+function startFlute(songNum) {
+  const expires = Date.now() + POKE_ODDS.fluteMin * 60000;
+  fluteActive = { url: pokeCfg.dexUrl + '#' + fluteToken(expires), expires, song: songNum };
+  fluteState.done = true;
+  saveFlute();
+  syncChannel.postMessage({ tipo: 'flauta', url: fluteActive.url, expires });
+  renderFluteStatus();
+}
+
+function endFlute() {
+  if (!fluteActive) return;
+  fluteActive = null;
+  syncChannel.postMessage({ tipo: 'flautaFin' });
+  renderFluteStatus();
+}
+
+const playSongBase = playSong;
+playSong = function (num, manual) {
+  if (fluteActive && fluteActive.song !== num) endFlute();
+  playSongBase(num, manual);
+  if (!fluteState.done && called.length === fluteTarget()) startFlute(num);
+};
+
+syncChannel.addEventListener('message', e => {
+  if (e.data && e.data.tipo === 'conectada' && fluteActive && Date.now() < fluteActive.expires) {
+    syncChannel.postMessage({ tipo: 'flauta', url: fluteActive.url, expires: fluteActive.expires });
+  }
+});
+
+document.getElementById('fluteNowBtn').onclick = () => startFlute(currentNum);
+document.getElementById('fluteResetBtn').onclick = () => { endFlute(); fluteState.done = false; saveFlute(); renderFluteStatus(); };
+document.getElementById('pokeToggle').addEventListener('click', renderFluteStatus);
+setInterval(() => { if (fluteActive && Date.now() > fluteActive.expires) endFlute(); }, 5000);
+// When the bingo is reset, the flute can sound again in the new game.
+document.getElementById('resetBtn').addEventListener('click', () => setTimeout(() => {
+  if (called.length === 0) { endFlute(); fluteState.done = false; saveFlute(); }
+}, 0));
+document.getElementById('saveSongsBtn').addEventListener('click', () => setTimeout(() => {
+  if (called.length === 0) { endFlute(); fluteState.done = false; saveFlute(); }
+}, 0));
