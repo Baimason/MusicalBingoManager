@@ -7,7 +7,7 @@
 <style>
   :root {
     --cream: #FFFBF2;
-    --bg: #FDF6E9;
+    --bg: #EEF3FB;
     --outline: #1A1A1A;
     --gold: #F5C451;
     --accent: #C1652F;
@@ -23,7 +23,7 @@
   }
   .hidden { display: none !important; }
 
-  #conectando { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #8a7a5c; text-align: center; padding: 20px; }
+  #conectando { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 28px; color: #5A6B94; text-align: center; padding: 20px; }
 
   #vistaBingo { height: 100%; display: flex; flex-direction: column; padding: 30px 40px; gap: 22px; }
 
@@ -38,11 +38,11 @@
   .figura-chip-p .mini-icon { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 2px; width: 26px; height: 26px; }
   .figura-chip-p .mini-icon div { background: #ddd; border-radius: 2px; }
   .figura-chip-p .mini-icon div.on { background: var(--accent); }
-  .figura-chip-p.lograda { background: #8FA37E; color: white; border-color: #8FA37E; }
+  .figura-chip-p.lograda { background: #3FA34D; color: white; border-color: #3FA34D; }
   .figura-chip-p.lograda .mini-icon div.on { background: white; }
 
   .llamados-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .llamados-title { font-size: 16px; color: #8a7a5c; margin-bottom: 8px; flex-shrink: 0; }
+  .llamados-title { font-size: 16px; color: #5A6B94; margin-bottom: 8px; flex-shrink: 0; }
   .llamados-list { flex: 1; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
   .num-badge { min-width: 46px; padding: 9px 10px; text-align: center; border: 2px solid var(--outline); border-radius: 10px; background: var(--gold); font-weight: bold; font-size: 19px; }
   .num-badge.reciente { background: var(--accent); color: white; box-shadow: 0 0 0 4px rgba(193,101,47,0.35); }
@@ -60,7 +60,7 @@
   .pk-row { display: flex; gap: clamp(16px, 3vw, 50px); justify-content: center; align-items: stretch; flex-wrap: wrap; }
   .pk-fighter { background: white; border: 5px solid var(--outline); border-radius: 26px; padding: 1.6vh 24px; text-align: center; min-width: 220px; transition: transform .5s, opacity .5s, box-shadow .5s; }
   .pk-fighter img { width: min(17vw, 28vh); height: min(17vw, 28vh); object-fit: contain; }
-  .pk-fighter .pk-card { font-size: 22px; font-weight: bold; color: #8a7a5c; }
+  .pk-fighter .pk-card { font-size: 22px; font-weight: bold; color: #5A6B94; }
   .pk-fighter .pk-name { font-size: clamp(24px, 2.6vw, 38px); font-weight: 900; }
   .pk-type { display: inline-block; padding: 4px 16px; border-radius: 14px; border: 3px solid var(--outline); font-weight: bold; font-size: 20px; margin-top: 6px; }
   .pk-dice { font-size: clamp(40px, 5vw, 72px); font-weight: 900; margin-top: 10px; min-height: 1.2em; }
@@ -74,6 +74,21 @@
   .pk-roulette { font-size: min(7vw, 11vh); font-weight: 900; color: var(--accent); line-height: 1; }
   .pk-roul-card { display: flex; align-items: center; gap: 24px; text-align: left; }
   .pk-roul-card img { width: min(12vw, 18vh) !important; height: min(12vw, 18vh) !important; }
+
+  /* ===== Pokémon theme ===== */
+  :root { --cream: #FFFFFF; --outline: #1D2C5E; --gold: #FFCB05; --accent: #E3350D; --text: #1D2C5E; --bg: #EEF3FB; --poke-blue: #2A75BB; }
+  body { background: var(--bg); }
+  body::before {
+    content: ''; position: fixed; right: -120px; bottom: -120px; width: 560px; height: 560px; z-index: -1; pointer-events: none; opacity: .07;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M2 50a48 48 0 0 1 96 0z' fill='%23E3350D'/%3E%3Ccircle cx='50' cy='50' r='47' fill='none' stroke='%231D2C5E' stroke-width='5'/%3E%3Cpath d='M3 50h94' stroke='%231D2C5E' stroke-width='6'/%3E%3Ccircle cx='50' cy='50' r='13' fill='%23fff' stroke='%231D2C5E' stroke-width='6'/%3E%3C/svg%3E") no-repeat center / contain;
+  }
+  .topbar h1, .pk-title { color: var(--gold); -webkit-text-stroke: 2px var(--poke-blue); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--poke-blue); letter-spacing: 1px; font-weight: 900; }
+  .topbar h1 { font-size: 30px; }
+  #vistaPoke { background: radial-gradient(circle at 50% 40%, #FFFFFF 0%, #DCE8F8 60%, #B9D0F0 100%); }
+  .pk-banner { background: var(--gold); }
+  .pk-fighter.win { box-shadow: 0 0 0 10px var(--gold), 0 0 60px 20px rgba(255,203,5,.7); }
+  .pk-sub { position: relative; z-index: 2; }
+  .pk-vs { color: var(--accent); }
 </style>
 </head>
 <body>

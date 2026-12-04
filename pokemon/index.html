@@ -18,7 +18,7 @@
   html, body { height: 100%; margin: 0; }
   body {
     font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-    background: #FDF6E9;
+    background: #EEF3FB;
     color: var(--text);
     display: flex;
     flex-direction: column;
@@ -28,7 +28,7 @@
 
   .topbar { display: flex; align-items: center; justify-content: center; position: relative; margin-bottom: 8px; }
   .topbar h1 { font-size: 22px; color: var(--accent); margin: 0; }
-  .topbar .subtitle { font-size: 12px; color: #8a7a5c; margin: 0; text-align: center; }
+  .topbar .subtitle { font-size: 12px; color: #5A6B94; margin: 0; text-align: center; }
   .topbar-actions { position: absolute; right: 0; top: 0; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
   .topbar-actions button { font-size: 13px; padding: 6px 12px; }
   #cardsToggle { background: #eee; }
@@ -39,7 +39,7 @@
   .seek-row { display: flex; align-items: center; gap: 6px; }
   .seek-row button { font-size: 11px; padding: 4px 8px; white-space: nowrap; }
   .seek-row input[type="range"] { flex: 1; }
-  .time-label { font-size: 11px; color: #8a7a5c; min-width: 74px; text-align: center; white-space: nowrap; }
+  .time-label { font-size: 11px; color: #5A6B94; min-width: 74px; text-align: center; white-space: nowrap; }
 
   .current-song { flex: 1; text-align: center; background: var(--cream); border: 3px solid var(--outline); border-radius: 12px; padding: 6px 10px; min-width: 0; }
   .current-song .num { font-size: 30px; font-weight: 900; color: var(--accent); line-height: 1; display: inline-block; margin-right: 10px; }
@@ -59,16 +59,16 @@
   .status-pill { display: inline-flex; align-items: center; gap: 6px; }
   .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #bbb; display: inline-block; flex-shrink: 0; }
   .status-dot.on { background: #4CAF50; }
-  .status-text { color: #8a7a5c; }
+  .status-text { color: #5A6B94; }
 
   .figuras-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; margin-bottom: 2px; align-items: center; }
   .figura-chip { flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 6px 12px; border: 2px solid var(--outline); border-radius: 20px; background: var(--cream); font-size: 12px; font-weight: bold; cursor: pointer; white-space: nowrap; }
   .figura-chip .mini-icon { display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 1px; width: 16px; height: 16px; }
   .figura-chip .mini-icon div { background: #ddd; border-radius: 1px; }
   .figura-chip .mini-icon div.on { background: var(--accent); }
-  .figura-chip.lograda { background: #8FA37E; color: white; border-color: #8FA37E; }
+  .figura-chip.lograda { background: #3FA34D; color: white; border-color: #3FA34D; }
   .figura-chip.lograda .mini-icon div.on { background: white; }
-  .figuras-strip .empty-hint { font-size: 12px; color: #8a7a5c; }
+  .figuras-strip .empty-hint { font-size: 12px; color: #5A6B94; }
 
   .grid-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
   .grid { display: grid; gap: clamp(3px, 0.6vh, 8px); width: 100%; height: 100%; max-width: 1400px; }
@@ -78,7 +78,7 @@
     font-weight: bold; font-size: clamp(9px, 1.6vh, 20px); cursor: pointer; user-select: none;
     padding: 2px; overflow: hidden;
   }
-  .cell:hover { background: #ffe9c2; }
+  .cell:hover { background: #FFF4C2; }
   .cell.called { background: var(--accent); color: white; border-color: var(--accent); text-decoration: line-through; }
   .cell.current { background: var(--gold); color: var(--outline); box-shadow: 0 0 0 3px var(--outline); }
 
@@ -91,7 +91,7 @@
   }
   #configPanel textarea { height: 140px; resize: vertical; font-size: 12px; }
   #configPanel button { width: 100%; padding: 10px; font-size: 15px; margin-bottom: 6px; }
-  .note { background: #FFF3D6; border: 2px dashed var(--accent); border-radius: 10px; padding: 10px; font-size: 13px; margin-top: 6px; }
+  .note { background: #FFF8DA; border: 2px dashed var(--accent); border-radius: 10px; padding: 10px; font-size: 13px; margin-top: 6px; }
   .note code { display: block; background: #2b2620; color: #f5e6c8; padding: 6px 8px; border-radius: 6px; margin-top: 6px; font-size: 12px; overflow-x: auto; }
   .note b { color: var(--accent); }
   #closeConfigBtn { background: #eee; }
@@ -112,7 +112,7 @@
   #figurasPanel, #cortinillaPanel { background: white; border: 3px solid var(--outline); border-radius: 16px; padding: 20px; max-width: 640px; width: 92%; max-height: 88vh; overflow-y: auto; }
   .figuras-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px,1fr)); gap: 10px; margin: 14px 0; }
   .figura-card { border: 2px solid #ccc; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; background: var(--cream); }
-  .figura-card.activa { border-color: var(--accent); background: #FFE9C2; }
+  .figura-card.activa { border-color: var(--accent); background: #FFF4C2; }
   .figura-card .icon { display: grid; grid-template-columns: repeat(5,1fr); grid-template-rows: repeat(5,1fr); gap: 2px; width: 44px; height: 44px; margin: 0 auto 6px; }
   .figura-card .icon div { background: #ddd; border-radius: 1px; }
   .figura-card .icon div.on { background: var(--accent); }
@@ -140,13 +140,23 @@
   .poke-result .win { font-size: 18px; font-weight: 900; color: #C0262D; }
   .boss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
   .boss-card { border: 2px solid var(--outline); border-radius: 12px; padding: 8px; text-align: center; cursor: pointer; background: var(--cream); }
-  .boss-card:hover { background: #FFE9C2; }
+  .boss-card:hover { background: #FFF4C2; }
   .boss-card img { width: 64px; height: 64px; object-fit: contain; }
   .boss-card .ld { font-weight: bold; font-size: 13px; }
-  .boss-card .pk { font-size: 12px; color: #8a7a5c; }
+  .boss-card .pk { font-size: 12px; color: #5A6B94; }
   .ref-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px; font-size: 12px; }
   .ref-list div { border-left: 6px solid #ccc; padding: 2px 6px; background: #faf7f0; border-radius: 4px; }
   .type-pill { display: inline-block; padding: 1px 8px; border-radius: 8px; border: 1px solid var(--outline); font-size: 11px; font-weight: bold; }
+
+  /* ===== Pokémon theme ===== */
+  :root { --cream: #FFFFFF; --outline: #1D2C5E; --gold: #FFCB05; --accent: #E3350D; --text: #1D2C5E; --bg: #EEF3FB; --poke-blue: #2A75BB; }
+  body { background: var(--bg); }
+  body::before {
+    content: ''; position: fixed; right: -120px; bottom: -120px; width: 560px; height: 560px; z-index: -1; pointer-events: none; opacity: .07;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M2 50a48 48 0 0 1 96 0z' fill='%23E3350D'/%3E%3Ccircle cx='50' cy='50' r='47' fill='none' stroke='%231D2C5E' stroke-width='5'/%3E%3Cpath d='M3 50h94' stroke='%231D2C5E' stroke-width='6'/%3E%3Ccircle cx='50' cy='50' r='13' fill='%23fff' stroke='%231D2C5E' stroke-width='6'/%3E%3C/svg%3E") no-repeat center / contain;
+  }
+  .topbar h1, .pk-title { color: var(--gold); -webkit-text-stroke: 2px var(--poke-blue); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--poke-blue); letter-spacing: 1px; font-weight: 900; }
+  .topbar h1 { font-size: 30px; }
 </style>
 </head>
 <body>
@@ -249,7 +259,7 @@
 
     <span class="field-label">Imágenes para el centro (podés seleccionar varias a la vez)</span>
     <input type="file" id="stickersInput" accept="image/png,image/jpeg" multiple>
-    <div id="stickersCount" style="font-size:12px; color:#8a7a5c; margin-bottom:10px;"></div>
+    <div id="stickersCount" style="font-size:12px; color:#5A6B94; margin-bottom:10px;"></div>
 
     <div class="row2">
       <div><span class="field-label">Cantidad de cartones</span><input type="number" id="numCardsInput" value="20" min="1" max="500"></div>
@@ -266,7 +276,7 @@
         <div><span class="field-label">X final</span><input type="number" id="gx1" value="1112"></div>
         <div><span class="field-label">Y final</span><input type="number" id="gy1" value="1246"></div>
       </div>
-      <div style="font-size:12px; color:#8a7a5c;">Estos valores son en píxeles de la imagen de plantilla que subiste, son los que ya usamos para este bingo. Si subís otra plantilla de otro tamaño, ajustalos.</div>
+      <div style="font-size:12px; color:#5A6B94;">Estos valores son en píxeles de la imagen de plantilla que subiste, son los que ya usamos para este bingo. Si subís otra plantilla de otro tamaño, ajustalos.</div>
     </details>
 
     <div class="note" style="margin-bottom:10px;">
@@ -279,7 +289,7 @@
         <div><span class="field-label">QR tamaño</span><input type="number" id="qrSizeInput" value="190"></div>
         <div><span class="field-label">QR X</span><input type="number" id="qrXInput" placeholder="auto"></div>
         <div><span class="field-label">QR Y</span><input type="number" id="qrYInput" placeholder="auto"></div>
-        <div><span class="field-label">&nbsp;</span><span style="font-size:11px; color:#8a7a5c;">Vacío = esquina inferior derecha</span></div>
+        <div><span class="field-label">&nbsp;</span><span style="font-size:11px; color:#5A6B94;">Vacío = esquina inferior derecha</span></div>
       </div>
       <button id="generateLooseBtn" type="button">Generar cartoncitos sueltos para esconder (PDF)</button>
     </div>
@@ -362,7 +372,7 @@
     </div>
     <input type="file" id="folderInput" webkitdirectory directory multiple accept="image/*" style="display:none">
     <button id="folderBtn" style="width:100%; margin-top:10px;">Elegir carpeta de fotos</button>
-    <div id="folderSub" style="font-size:12px; color:#8a7a5c; margin-top:4px;">Ninguna carpeta seleccionada</div>
+    <div id="folderSub" style="font-size:12px; color:#5A6B94; margin-top:4px;">Ninguna carpeta seleccionada</div>
     <div class="thumb-row" id="thumbRow"></div>
 
     <hr class="sep">
@@ -976,7 +986,7 @@ document.getElementById('templateInput').onchange = async (e) => {
   wrap.appendChild(document.createElement('br'));
   const dims = document.createElement('span');
   dims.style.fontSize = '12px';
-  dims.style.color = '#8a7a5c';
+  dims.style.color = '#5A6B94';
   dims.textContent = templateImg.naturalWidth + ' x ' + templateImg.naturalHeight + ' px';
   wrap.appendChild(dims);
 };
