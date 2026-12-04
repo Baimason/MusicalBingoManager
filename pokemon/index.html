@@ -184,6 +184,7 @@
 <div class="strip">
   <div class="player-wrap">
     <div id="player"></div>
+    <div style="position:fixed; left:-9999px; top:0; width:320px; height:180px; overflow:hidden;"><div id="testPlayer"></div></div>
     <div class="seek-row">
       <button id="seekBack">⏪ 10s</button>
       <input type="range" id="seekRange" min="0" max="100" value="0" step="0.5">
@@ -227,7 +228,11 @@
       <div><span class="field-label">Canciones del tablero</span><input type="number" id="boardSizeInput" value="75" min="24" max="200" style="margin-bottom:0;"></div>
       <div><button id="readPlaylistBtn" type="button" style="margin-bottom:0;">Llenar lista desde la playlist</button></div>
     </div>
-    <div id="readProgress" style="font-size:12px; color:#5A6B94; margin:6px 0 10px;">Toma las primeras N canciones de la playlist, en su mismo orden, y escribe la lista de arriba. Después revisala y tocá "Guardar lista".</div>
+    <label style="display:flex; gap:8px; align-items:center; font-size:13px; font-weight:bold; margin-top:8px;">
+      <input type="checkbox" id="verifyEmbedInput" checked style="width:auto; margin:0;">
+      Saltar los videos que YouTube no deja reproducir acá (más lento, unos 2 segundos por canción)
+    </label>
+    <div id="readProgress" style="font-size:12px; color:#5A6B94; margin:6px 0 10px;">Toma las primeras N canciones de la playlist, en su mismo orden, y escribe la lista de arriba. Después revisala y tocá "Guardar lista". Dejá esta pestaña visible mientras verifica.</div>
 
     <div class="note">
       <b>Importante:</b> el orden de esta lista tiene que coincidir con el orden de la playlist de YouTube,
@@ -506,7 +511,7 @@ function playSong(num, manual) {
   showCurrentSong(song);
   markCalled(num);
   if (playerReady && player.playVideoAt) {
-    player.playVideoAt(num - 1);
+    player.playVideoAt(song.i != null ? song.i : num - 1);
   }
   enviarEstado();
 }
@@ -555,6 +560,16 @@ document.getElementById('saveSongsBtn').onclick = () => {
   if (called.length > 0 && !confirm('Cambiar la lista borra el progreso de canciones ya cantadas. Continuar?')) {
     return;
   }
+  // Keep each song's position in the YouTube playlist (it differs from its number when videos were skipped).
+  const source = lastReadSongs || (SONGS.length && SONGS[0].i != null ? SONGS : null);
+  if (source) {
+    if (source.length === parsed.length) {
+      parsed.forEach((p, k) => { p.i = source[k].i; });
+    } else if (!confirm('La lista tiene ' + parsed.length + ' líneas pero la playlist leída tenía ' + source.length + '. Si borraste o agregaste líneas, las canciones ya no van a coincidir con los videos. ¿Guardar igual?')) {
+      return;
+    }
+  }
+  lastReadSongs = null;
   SONGS = parsed;
   localStorage.setItem(SONGS_KEY, JSON.stringify(SONGS));
   called = [];
@@ -626,12 +641,49 @@ function metaToSong(meta) {
   return { a: author || '???', t: title || '???' };
 }
 
+let lastReadSongs = null;
+let testPlayer = null, testPlayerReady = null, testWaiter = null;
+
+function ensureTestPlayer() {
+  if (testPlayerReady) return testPlayerReady;
+  testPlayerReady = new Promise(resolve => {
+    testPlayer = new YT.Player('testPlayer', {
+      height: '180', width: '320',
+      playerVars: { mute: 1, playsinline: 1, rel: 0 },
+      events: {
+        onReady: () => { testPlayer.mute(); resolve(); },
+        onStateChange: e => { if (testWaiter && (e.data === 1 || e.data === 3)) testWaiter('ok'); },
+        onError: e => { if (testWaiter) testWaiter('error:' + e.data); }
+      }
+    });
+  });
+  return testPlayerReady;
+}
+
+// Returns 'ok', 'blocked' (owner does not allow embedding), 'unavailable' or 'unknown' (timed out).
+async function checkPlayable(id) {
+  await ensureTestPlayer();
+  const result = await new Promise(resolve => {
+    const timer = setTimeout(() => resolve('timeout'), 9000);
+    testWaiter = r => { clearTimeout(timer); resolve(r); };
+    testPlayer.mute();
+    testPlayer.loadVideoById(id);
+  });
+  testWaiter = null;
+  try { testPlayer.stopVideo(); } catch (e) {}
+  if (result === 'ok') return 'ok';
+  if (result === 'timeout') return 'unknown';
+  const code = parseInt(result.split(':')[1], 10);
+  return (code === 101 || code === 150 || code === 152) ? 'blocked' : 'unavailable';
+}
+
 document.getElementById('readPlaylistBtn').onclick = async () => {
   const btn = document.getElementById('readPlaylistBtn');
   const prog = document.getElementById('readProgress');
   const listId = extractListId(document.getElementById('playlistInput').value);
   if (!listId) { prog.textContent = 'Pegá primero el link de la playlist.'; return; }
   const size = Math.max(24, parseInt(document.getElementById('boardSizeInput').value) || 75);
+  const verify = document.getElementById('verifyEmbedInput').checked;
   if (!playerReady) { prog.textContent = 'El reproductor de YouTube todavía no cargó, esperá unos segundos.'; return; }
 
   btn.disabled = true;
@@ -643,27 +695,36 @@ document.getElementById('readPlaylistBtn').onclick = async () => {
     btn.disabled = false;
     return;
   }
-  const ids = allIds.slice(0, size);
-  const results = new Array(ids.length);
-  let done = 0, next = 0, failed = 0;
-  async function worker() {
-    while (next < ids.length) {
-      const i = next++;
-      const meta = await fetchVideoMeta(ids[i]);
-      if (meta) results[i] = metaToSong(meta);
-      else { results[i] = { a: '???', t: 'Revisar video ' + ids[i] }; failed++; }
-      done++;
-      prog.textContent = 'Leyendo canciones: ' + done + ' de ' + ids.length + '...';
-    }
-  }
-  await Promise.all(Array.from({ length: 6 }, worker));
 
-  document.getElementById('songListInput').value = results.map(s => s.a + ' - ' + s.t).join('\n');
-  let msg = 'Listo: ' + ids.length + ' canciones.';
-  if (allIds.length < size) msg += ' La playlist solo tiene ' + allIds.length + ', así que el tablero va a ser de ' + allIds.length + '.';
-  else if (allIds.length > size) msg += ' La playlist tiene ' + allIds.length + ', se tomaron las primeras ' + size + '.';
-  if (failed) msg += ' ' + failed + ' no se pudieron leer y quedaron marcadas con ???, corregilas a mano.';
-  msg += ' Revisá la lista y tocá "Guardar lista y renumerar tablero".';
+  const songs = [], skipped = [], unknown = [];
+  let failedMeta = 0;
+  for (let i = 0; i < allIds.length && songs.length < size; i++) {
+    const id = allIds[i];
+    prog.textContent = 'Revisando video ' + (i + 1) + ' de ' + allIds.length + ': ' + songs.length + ' de ' + size + ' canciones listas' + (skipped.length ? ', ' + skipped.length + ' saltadas' : '') + '...';
+    const meta = await fetchVideoMeta(id);
+    const song = meta ? metaToSong(meta) : { a: '???', t: 'Revisar video ' + id };
+    const label = song.a + ' - ' + song.t;
+    if (verify) {
+      const status = await checkPlayable(id);
+      if (status === 'blocked' || status === 'unavailable') {
+        skipped.push(label + (status === 'blocked' ? ' (bloqueado por derechos)' : ' (no disponible)'));
+        continue;
+      }
+      if (status === 'unknown') unknown.push(song.a + ' - ' + song.t);
+    }
+    if (!meta) failedMeta++;
+    song.i = i;
+    songs.push(song);
+  }
+
+  lastReadSongs = songs;
+  document.getElementById('songListInput').value = songs.map(s => s.a + ' - ' + s.t).join('\n');
+  let msg = 'Listo: ' + songs.length + ' canciones.';
+  if (songs.length < size) msg += ' No alcanzaron para ' + size + ', la playlist no tiene más canciones que se puedan usar.';
+  if (skipped.length) msg += ' Se saltaron ' + skipped.length + ': ' + skipped.join('; ') + '.';
+  if (unknown.length) msg += ' No se pudo confirmar ' + unknown.length + ' (tardaron mucho), quedaron en la lista: ' + unknown.join('; ') + '.';
+  if (failedMeta) msg += ' ' + failedMeta + ' quedaron con ??? porque no se pudo leer su nombre, corregilas a mano.';
+  msg += ' Revisá la lista y tocá "Guardar lista y renumerar tablero". No agregues ni borres líneas, para que cada canción siga apuntando a su video.';
   prog.textContent = msg;
   btn.disabled = false;
 };
