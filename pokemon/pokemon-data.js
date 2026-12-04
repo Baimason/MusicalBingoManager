@@ -4,9 +4,12 @@
 const POKE_TYPES = {
   fuego:  { name: 'Fuego',  color: '#EE8130', dark: '#9C4A0E', strong: ['planta'] },
   agua:   { name: 'Agua',   color: '#6390F0', dark: '#2A4FA0', strong: ['fuego'] },
-  planta: { name: 'Planta', color: '#7AC74C', dark: '#3F7A1E', strong: ['agua'] }
+  planta: { name: 'Planta', color: '#7AC74C', dark: '#3F7A1E', strong: ['agua'] },
+  // Not a team: the three legendary birds hidden around the house.
+  legendario: { name: 'Legendario', color: '#E8B923', dark: '#7A5A00', strong: [] }
 };
 const POKE_TYPE_ORDER = ['fuego', 'agua', 'planta'];
+const POKE_DEX_GROUPS = ['fuego', 'agua', 'planta', 'legendario'];
 
 // where: 'carton' = printed in the center of a bingo card, 'suelto' = loose card hidden around the house.
 // rare: worth extra points in the Pokédex.
@@ -33,12 +36,11 @@ const POKEMON = [
   { id: 102, name: 'Exeggcute',  type: 'planta', where: 'carton', code: 'zeecs' },
   { id: 2,   name: 'Ivysaur',    type: 'planta', where: 'carton', code: 'kfehy' },
   { id: 114, name: 'Tangela',    type: 'planta', where: 'carton', code: '2pmas' },
-  // Sueltos por la casa: 5 fuego, 8 agua, 7 planta (one rare per type)
+  // Sueltos por la casa: 4 fuego, 7 agua, 6 planta y los 3 pájaros legendarios
   { id: 6,   name: 'Charizard',  type: 'fuego',  where: 'suelto', code: 'kjwe8' },
   { id: 38,  name: 'Ninetales',  type: 'fuego',  where: 'suelto', code: 'bputv' },
   { id: 59,  name: 'Arcanine',   type: 'fuego',  where: 'suelto', code: 'p4cxm' },
   { id: 136, name: 'Flareon',    type: 'fuego',  where: 'suelto', code: '4ajhb' },
-  { id: 146, name: 'Moltres',    type: 'fuego',  where: 'suelto', code: '5kcr2', rare: true },
   { id: 8,   name: 'Wartortle',  type: 'agua',   where: 'suelto', code: 'q2uz8' },
   { id: 9,   name: 'Blastoise',  type: 'agua',   where: 'suelto', code: '848cs' },
   { id: 55,  name: 'Golduck',    type: 'agua',   where: 'suelto', code: 'gn743' },
@@ -46,14 +48,15 @@ const POKEMON = [
   { id: 86,  name: 'Seel',       type: 'agua',   where: 'suelto', code: 'r8825' },
   { id: 134, name: 'Vaporeon',   type: 'agua',   where: 'suelto', code: '3st9k' },
   { id: 130, name: 'Gyarados',   type: 'agua',   where: 'suelto', code: 'ttrt4' },
-  { id: 131, name: 'Lapras',     type: 'agua',   where: 'suelto', code: 'hhyuy', rare: true },
   { id: 44,  name: 'Gloom',      type: 'planta', where: 'suelto', code: '5h3gn' },
   { id: 45,  name: 'Vileplume',  type: 'planta', where: 'suelto', code: 'fbr8m' },
   { id: 70,  name: 'Weepinbell', type: 'planta', where: 'suelto', code: 'gju57' },
   { id: 71,  name: 'Victreebel', type: 'planta', where: 'suelto', code: 'e6cst' },
   { id: 103, name: 'Exeggutor',  type: 'planta', where: 'suelto', code: 'x4rdg' },
   { id: 46,  name: 'Paras',      type: 'planta', where: 'suelto', code: '6da65' },
-  { id: 3,   name: 'Venusaur',   type: 'planta', where: 'suelto', code: '2fvbe', rare: true }
+  { id: 144, name: 'Articuno',   type: 'legendario', where: 'suelto', code: 'hhyuy', rare: true },
+  { id: 145, name: 'Zapdos',     type: 'legendario', where: 'suelto', code: '2fvbe', rare: true },
+  { id: 146, name: 'Moltres',    type: 'legendario', where: 'suelto', code: '5kcr2', rare: true }
 ];
 
 // Card N gets CARD_ORDER[(N - 1) % length]. Interleaved so cards handed out in order spread across the teams.

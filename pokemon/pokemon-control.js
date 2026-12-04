@@ -117,7 +117,7 @@ function drawLooseCard(canvas, poke, img) {
   if (poke.rare) {
     ctx.textAlign = 'right';
     ctx.font = 'bold 40px Arial';
-    ctx.fillText('RARO ★', W - 60, 96);
+    ctx.fillText(poke.type === 'legendario' ? 'LEGENDARIO ★' : 'RARO ★', W - 60, 96);
   }
 
   // sprite on a colored circle

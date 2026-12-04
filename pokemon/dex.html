@@ -150,7 +150,7 @@ function saveState() {
 function computeScore() {
   let pts = 0, count = 0;
   const perType = {};
-  POKE_TYPE_ORDER.forEach(t => perType[t] = { have: 0, total: 0 });
+  POKE_DEX_GROUPS.forEach(t => perType[t] = { have: 0, total: 0 });
   POKEMON.forEach(p => {
     perType[p.type].total++;
     if (state.caught[p.code]) {
@@ -160,7 +160,7 @@ function computeScore() {
     }
   });
   let fullTypes = 0;
-  POKE_TYPE_ORDER.forEach(t => { if (perType[t].have === perType[t].total) { pts += POKE_POINTS.fullType; fullTypes++; } });
+  POKE_DEX_GROUPS.forEach(t => { if (perType[t].have === perType[t].total) { pts += POKE_POINTS.fullType; fullTypes++; } });
   return { pts, count, perType, fullTypes };
 }
 
@@ -179,7 +179,7 @@ function render() {
 
   const rows = document.getElementById('progressRows');
   rows.innerHTML = '';
-  POKE_TYPE_ORDER.forEach(t => {
+  POKE_DEX_GROUPS.forEach(t => {
     const info = sc.perType[t], ty = POKE_TYPES[t];
     const row = document.createElement('div');
     row.className = 'progress-row';
@@ -221,7 +221,7 @@ function showCapture(p, isNew) {
   document.getElementById('captureTitle').textContent = p.name;
   const pts = p.rare ? POKE_POINTS.rare : POKE_POINTS.normal;
   document.getElementById('capturePts').textContent = isNew
-    ? '+' + pts + (pts === 1 ? ' punto' : ' puntos') + (p.rare ? ', ¡es un Pokémon raro!' : '') + '  ·  Tipo ' + ty.name
+    ? '+' + pts + (pts === 1 ? ' punto' : ' puntos') + (p.rare ? (p.type === 'legendario' ? ', ¡es legendario!' : ', ¡es un Pokémon raro!') : '') + '  ·  Tipo ' + ty.name
     : 'Tipo ' + ty.name + ', no suma de nuevo';
   document.getElementById('capturePts').style.color = isNew ? '#2E7D32' : '#8a7a5c';
   document.getElementById('captureOverlay').classList.remove('hidden');
@@ -239,7 +239,7 @@ function capture(code) {
   if (isNew) {
     const after = computeScore();
     if (after.fullTypes > before.fullTypes) {
-      setTimeout(() => toast('¡Completaste todos los de tipo ' + POKE_TYPES[p.type].name + '! +' + POKE_POINTS.fullType + ' puntos'), 400);
+      setTimeout(() => toast((p.type === 'legendario' ? '¡Atrapaste a los 3 legendarios!' : '¡Completaste todos los de tipo ' + POKE_TYPES[p.type].name + '!') + ' +' + POKE_POINTS.fullType + ' puntos'), 400);
     }
   }
 }
