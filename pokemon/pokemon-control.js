@@ -65,18 +65,33 @@ function drawQR(ctx, text, x, y, size) {
   }
 }
 
-function drawCardQR(canvas, poke) {
-  const ctx = canvas.getContext('2d');
-  const size = parseInt(document.getElementById('qrSizeInput').value) || 190;
-  const qxRaw = document.getElementById('qrXInput').value;
-  const qyRaw = document.getElementById('qrYInput').value;
-  const x = qxRaw === '' ? canvas.width - size - 44 : parseFloat(qxRaw);
-  const y = qyRaw === '' ? canvas.height - size - 44 : parseFloat(qyRaw);
+function drawLabeledQR(ctx, text, label, x, y, size) {
   ctx.fillStyle = '#FFFFFF';
   drawRoundedRect(ctx, x - 8, y - 8, size + 16, size + 16, 12);
   ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = '#1A1A1A'; ctx.stroke();
-  drawQR(ctx, dexLink(poke), x, y, size);
+  drawQR(ctx, text, x, y, size);
+  // Small label tab on top of the QR frame so people know which one is which.
+  ctx.font = 'bold 22px Arial';
+  const tw = ctx.measureText(label).width + 20;
+  drawRoundedRect(ctx, x + size / 2 - tw / 2, y - 8 - 30, tw, 30, 8);
+  ctx.fillStyle = '#1A1A1A'; ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center';
+  ctx.fillText(label, x + size / 2, y - 8 - 8);
+}
+
+function drawCardQR(canvas, poke) {
+  const ctx = canvas.getContext('2d');
+  const size = parseInt(document.getElementById('qrSizeInput').value) || 190;
+  const num = id => document.getElementById(id).value;
+  const x = num('qrXInput') === '' ? canvas.width - size - 44 : parseFloat(num('qrXInput'));
+  const y = num('qrYInput') === '' ? canvas.height - size - 44 : parseFloat(num('qrYInput'));
+  drawLabeledQR(ctx, dexLink(poke), 'Atrapame', x, y, size);
+  if (document.getElementById('dexQrInput').checked) {
+    const dx = num('dexQrXInput') === '' ? 44 : parseFloat(num('dexQrXInput'));
+    const dy = num('dexQrYInput') === '' ? y : parseFloat(num('dexQrYInput'));
+    drawLabeledQR(ctx, pokeCfg.dexUrl, 'Tu Pokédex', dx, dy, size);
+  }
 }
 
 // =================== Loose cards PDF ===================

@@ -300,7 +300,16 @@
         <div><span class="field-label">QR tamaño</span><input type="number" id="qrSizeInput" value="190"></div>
         <div><span class="field-label">QR X</span><input type="number" id="qrXInput" placeholder="auto"></div>
         <div><span class="field-label">QR Y</span><input type="number" id="qrYInput" placeholder="auto"></div>
-        <div><span class="field-label">&nbsp;</span><span style="font-size:11px; color:#5A6B94;">Vacío = esquina inferior derecha</span></div>
+        <div><span class="field-label">&nbsp;</span><span style="font-size:11px; color:#5A6B94;">QR para atrapar al Pokémon del cartón. Vacío = esquina inferior derecha</span></div>
+      </div>
+      <label style="display:flex; gap:8px; align-items:center; font-weight:bold; margin-top:4px;">
+        <input type="checkbox" id="dexQrInput" checked style="width:auto; margin:0;">
+        Agregar QR para abrir la Pokédex
+      </label>
+      <div class="row4" style="margin-top:8px;">
+        <div><span class="field-label">QR Pokédex X</span><input type="number" id="dexQrXInput" placeholder="auto"></div>
+        <div><span class="field-label">QR Pokédex Y</span><input type="number" id="dexQrYInput" placeholder="auto"></div>
+        <div style="grid-column: span 2;"><span class="field-label">&nbsp;</span><span style="font-size:11px; color:#5A6B94;">Mismo tamaño que el otro. Vacío = esquina inferior izquierda, del otro lado del número de cartón</span></div>
       </div>
       <button id="generateLooseBtn" type="button">Generar cartoncitos sueltos para esconder (PDF)</button>
     </div>
