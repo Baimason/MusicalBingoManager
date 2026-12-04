@@ -80,7 +80,21 @@ const POKE_BOSSES = [
   { id: 'mewtwo',  leader: 'Jefe final', pokeId: 150, pokeName: 'Mewtwo',    typeName: null,     typeColor: null,      weakTo: null }
 ];
 
-const POKE_POINTS = { normal: 1, rare: 3, fullType: 2 };
+const POKE_POINTS = { normal: 1, rare: 3, fullType: 2, shinyBonus: 2, ditto: 2 };
+
+// Surprise odds in the Pokédex (1 / N). Tweak freely.
+const POKE_ODDS = {
+  shiny: 25,          // a new capture comes out shiny
+  ditto: 20,          // the scanned Pokémon was a Ditto in disguise (only until you catch your Ditto)
+  bonus: 12,          // a second wild Pokémon shows up with the capture
+  rerollShiny: 25,    // scanning one you already have again: chance to turn it shiny
+  rerollCooldownMin: 5
+};
+const DITTO = { id: 132, name: 'Ditto' };
+
+function pokeShinySprite(id) {
+  return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/' + id + '.png';
+}
 
 function pokeSprite(id) {
   return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/' + id + '.png';

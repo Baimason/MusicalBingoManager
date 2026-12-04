@@ -7,7 +7,7 @@
 <title>Pokédex del Bingo</title>
 <script src="pokemon-data.js"></script>
 <style>
-  :root { --red: #C0262D; --red-dark: #8E1A20; --cream: #FFFBF2; --outline: #1A1A1A; --text: #2B2620; --team: #C0262D; }
+  :root { --red: #C0262D; --cream: #FFFBF2; --outline: #1A1A1A; --text: #2B2620; --gold: #E8B923; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; }
   body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #F2ECE0; color: var(--text); min-height: 100vh; padding-bottom: 40px; }
@@ -18,17 +18,18 @@
   .lens { width: 44px; height: 44px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #9FE3FF, #1E88C8 60%, #0B4F7A); border: 4px solid white; box-shadow: 0 0 0 3px var(--outline); flex-shrink: 0; }
   .head-title { flex: 1; min-width: 0; }
   .head-title h1 { margin: 0; font-size: 20px; letter-spacing: .5px; }
-  .team-badge { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; border: 2px solid var(--outline); background: var(--team); color: var(--outline); }
+  .name-badge { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 12px; font-size: 13px; font-weight: bold; border: 2px solid var(--outline); background: #FFCB05; color: var(--outline); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .points { text-align: right; }
   .points .big { font-size: 34px; font-weight: 900; line-height: 1; }
   .points .small { font-size: 12px; opacity: .9; }
 
   main { padding: 14px; max-width: 640px; margin: 0 auto; }
   .card { background: var(--cream); border: 3px solid var(--outline); border-radius: 14px; padding: 12px; margin-bottom: 14px; }
-  .progress-row { display: grid; grid-template-columns: 84px 1fr 40px; align-items: center; gap: 8px; font-size: 13px; font-weight: bold; margin: 5px 0; }
+  .progress-row { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: 8px; font-size: 13px; font-weight: bold; margin: 5px 0; }
   .bar { height: 12px; border: 2px solid var(--outline); border-radius: 8px; background: white; overflow: hidden; }
   .bar > div { height: 100%; }
   .progress-row .done { color: #2E7D32; }
+  .extras { font-size: 13px; font-weight: bold; margin-top: 8px; color: #5a4f40; }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
   .mon { background: white; border: 2px solid var(--outline); border-radius: 12px; padding: 6px 4px 8px; text-align: center; position: relative; }
@@ -39,28 +40,38 @@
   .mon .tp { display: inline-block; font-size: 10px; font-weight: bold; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--outline); margin-top: 3px; }
   .mon .star { position: absolute; top: 4px; right: 6px; font-size: 14px; color: #D4A017; }
   .mon.missing .nm { color: #aaa; }
+  .mon.shiny { background: linear-gradient(135deg, #FFF8D6, #FFFFFF 50%, #FFF1B8); border-color: #D4A017; box-shadow: 0 0 0 2px #F6D45A; }
+  .mon .shiny-tag { position: absolute; top: 4px; left: 6px; font-size: 10px; font-weight: 900; color: #B8860B; }
+  .mon.ditto-slot { border-style: dashed; }
 
   button { font-family: inherit; font-weight: bold; border: 3px solid var(--outline); border-radius: 12px; background: #F5C451; color: var(--outline); padding: 12px 16px; font-size: 16px; cursor: pointer; }
   .btn-full { width: 100%; }
   .muted-link { background: none; border: none; color: #8a7a5c; text-decoration: underline; font-size: 13px; padding: 6px; width: 100%; }
 
   .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 20; display: flex; align-items: center; justify-content: center; padding: 18px; }
-  .modal { background: var(--cream); border: 4px solid var(--outline); border-radius: 20px; padding: 20px; width: 100%; max-width: 420px; text-align: center; }
+  .modal { background: var(--cream); border: 4px solid var(--outline); border-radius: 20px; padding: 20px; width: 100%; max-width: 420px; text-align: center; position: relative; overflow: hidden; }
   .modal h2 { margin: 0 0 6px; }
   .modal p { margin: 6px 0 14px; color: #5a4f40; }
-  .team-pick { display: grid; gap: 10px; }
-  .team-pick button { font-size: 18px; padding: 14px; }
+  .modal input { width: 100%; font-size: 18px; padding: 12px; border: 3px solid var(--outline); border-radius: 12px; margin-bottom: 12px; font-family: inherit; }
 
-  .capture-img { width: 200px; height: 200px; object-fit: contain; margin: 4px auto; display: block; animation: pop .6s cubic-bezier(.2,1.6,.4,1); }
+  .modal.shiny-modal { background: radial-gradient(circle at 50% 35%, #FFFDF0, #FFE9A0 70%, #F6D45A); border-color: #B8860B; }
+  .modal.ditto-modal { background: radial-gradient(circle at 50% 35%, #FFF5FF, #E9D0F2 75%); }
+  .capture-header { font-weight: bold; color: #8a7a5c; font-size: 15px; }
+  .shiny-modal .capture-header, .ditto-modal .capture-header { color: var(--outline); font-size: 20px; font-weight: 900; }
+  .capture-img { width: 200px; height: 200px; object-fit: contain; margin: 4px auto; display: block; animation: pop .6s cubic-bezier(.2,1.6,.4,1); position: relative; z-index: 1; }
   @keyframes pop { 0% { transform: scale(.2) rotate(-12deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
-  .capture-title { font-size: 26px; font-weight: 900; }
-  .capture-pts { font-size: 18px; font-weight: bold; color: #2E7D32; margin: 6px 0 14px; }
+  .capture-img.morph { animation: morph 1.1s ease-in-out; }
+  @keyframes morph { 0% { transform: scale(1); filter: none; } 45% { transform: scale(.75, 1.15); filter: brightness(2.2) saturate(0); } 55% { transform: scale(1.15, .75); filter: brightness(2.2) saturate(0); } 100% { transform: scale(1); filter: none; } }
+  .capture-title { font-size: 26px; font-weight: 900; position: relative; z-index: 1; }
+  .capture-pts { font-size: 17px; font-weight: bold; color: #2E7D32; margin: 6px 0 14px; position: relative; z-index: 1; }
+  .sparkle { position: absolute; color: #FFF; font-size: 22px; text-shadow: 0 0 6px #F6D45A, 0 0 12px #FFB300; animation: twinkle 1.4s ease-in-out infinite; pointer-events: none; }
+  @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
 
-  #hostView { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: var(--team); color: var(--outline); }
-  #hostView .hv-team { font-size: 30px; font-weight: 900; }
+  #hostView { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: #FFCB05; color: var(--outline); }
+  #hostView .hv-name { font-size: 30px; font-weight: 900; }
   #hostView .hv-pts { font-size: 110px; font-weight: 900; line-height: 1; margin: 10px 0; }
   #hostView .hv-sub { font-size: 20px; font-weight: bold; }
-  #hostView .hv-rares { margin-top: 18px; font-size: 16px; }
+  #hostView .hv-extra { margin-top: 14px; font-size: 16px; line-height: 1.5; }
   #hostView .hv-time { margin-top: 10px; font-size: 13px; opacity: .8; }
   #hostView button { margin-top: 28px; background: white; }
 
@@ -74,7 +85,7 @@
     <div class="lens"></div>
     <div class="head-title">
       <h1>Pokédex del Bingo</h1>
-      <span class="team-badge" id="teamBadge">Sin equipo</span>
+      <span class="name-badge" id="nameBadge">Entrenador</span>
     </div>
     <div class="points">
       <div class="big" id="pointsBig">0</div>
@@ -86,11 +97,12 @@
 <main>
   <div class="card" id="intro">
     <b>¿Cómo funciona?</b><br>
-    Escaneá con la cámara del celular el código QR de cada Pokémon que encontrés, en los cartones de los otros equipos o escondidos por la casa. Cada uno se registra solo en esta Pokédex.
+    Escaneá con la cámara del celular el código QR de cada Pokémon que encontrés, en los cartones de los demás o escondidos por la casa. Cada uno se registra solo en esta Pokédex. A veces salen sorpresas...
   </div>
 
   <div class="card">
     <div id="progressRows"></div>
+    <div class="extras" id="extrasLine"></div>
   </div>
 
   <button class="btn-full" id="btnHost">Mostrar al anfitrión</button>
@@ -99,21 +111,22 @@
   <div class="grid" id="grid"></div>
 
   <div style="height:20px"></div>
-  <button class="muted-link" id="btnChangeTeam">Cambiar de equipo</button>
+  <button class="muted-link" id="btnChangeName">Cambiar mi nombre</button>
   <button class="muted-link" id="btnReset">Borrar todo el progreso de este teléfono</button>
 </main>
 
-<div class="overlay hidden" id="teamOverlay">
+<div class="overlay hidden" id="nameOverlay">
   <div class="modal">
-    <h2>Elegí tu equipo</h2>
-    <p>Es el tipo del Pokémon que aparece en el centro de tu cartón.</p>
-    <div class="team-pick" id="teamPick"></div>
+    <h2>¡Hola, entrenador!</h2>
+    <p>¿Cómo te llamás? Es el nombre que va a salir en la pantalla.</p>
+    <input type="text" id="nameInput" maxlength="20" placeholder="Tu nombre" autocomplete="off">
+    <button class="btn-full" id="btnNameOk">Empezar</button>
   </div>
 </div>
 
 <div class="overlay hidden" id="captureOverlay">
-  <div class="modal">
-    <div id="captureHeader" style="font-weight:bold; color:#8a7a5c;"></div>
+  <div class="modal" id="captureModal">
+    <div class="capture-header" id="captureHeader"></div>
     <img class="capture-img" id="captureImg" alt="">
     <div class="capture-title" id="captureTitle"></div>
     <div class="capture-pts" id="capturePts"></div>
@@ -122,10 +135,10 @@
 </div>
 
 <div id="hostView" class="hidden">
-  <div class="hv-team" id="hvTeam"></div>
+  <div class="hv-name" id="hvName"></div>
   <div class="hv-pts" id="hvPts"></div>
   <div class="hv-sub" id="hvSub"></div>
-  <div class="hv-rares" id="hvRares"></div>
+  <div class="hv-extra" id="hvExtra"></div>
   <div class="hv-time" id="hvTime"></div>
   <button id="btnHostClose">Cerrar</button>
 </div>
@@ -133,49 +146,68 @@
 <div class="toast hidden" id="toast"></div>
 
 <script>
-const STORE_KEY = 'pokedex_bingo_v1';
+const STORE_KEY = 'pokedex_bingo_v2';
 
+// caught[code] = { t: timestamp, shiny: bool }; ditto = null | { t, shiny }; lastTry[code] = timestamp of last shiny re-roll.
 function loadState() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-    if (s && typeof s === 'object') return { team: s.team || null, caught: s.caught || {}, pending: s.pending || null };
+    if (s && typeof s === 'object') {
+      return { name: s.name || '', caught: s.caught || {}, ditto: s.ditto || null, lastTry: s.lastTry || {}, pending: s.pending || null };
+    }
   } catch (e) {}
-  return { team: null, caught: {}, pending: null };
+  return { name: '', caught: {}, ditto: null, lastTry: {}, pending: null };
 }
 let state = loadState();
 function saveState() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
 }
 
+const roll = n => Math.random() < 1 / n;
+
 function computeScore() {
-  let pts = 0, count = 0;
+  let pts = 0, count = 0, shinies = 0;
   const perType = {};
   POKE_DEX_GROUPS.forEach(t => perType[t] = { have: 0, total: 0 });
   POKEMON.forEach(p => {
     perType[p.type].total++;
-    if (state.caught[p.code]) {
+    const c = state.caught[p.code];
+    if (c) {
       perType[p.type].have++;
       count++;
       pts += p.rare ? POKE_POINTS.rare : POKE_POINTS.normal;
+      if (c.shiny) { pts += POKE_POINTS.shinyBonus; shinies++; }
     }
   });
+  if (state.ditto) {
+    pts += POKE_POINTS.ditto;
+    if (state.ditto.shiny) { pts += POKE_POINTS.shinyBonus; shinies++; }
+  }
   let fullTypes = 0;
   POKE_DEX_GROUPS.forEach(t => { if (perType[t].have === perType[t].total) { pts += POKE_POINTS.fullType; fullTypes++; } });
-  return { pts, count, perType, fullTypes };
+  return { pts, count, perType, fullTypes, shinies };
 }
 
-function setTeamColor() {
-  const t = state.team ? POKE_TYPES[state.team] : null;
-  document.documentElement.style.setProperty('--team', t ? t.color : '#ddd');
-  document.getElementById('teamBadge').textContent = t ? 'Equipo ' + t.name : 'Sin equipo';
+function monCard(id, name, have, shiny, typeKey, extraClass, star) {
+  const el = document.createElement('div');
+  el.className = 'mon' + (have ? '' : ' missing') + (have && shiny ? ' shiny' : '') + (extraClass ? ' ' + extraClass : '');
+  const ty = typeKey ? POKE_TYPES[typeKey] : null;
+  el.innerHTML =
+    (star ? '<span class="star">★</span>' : '') +
+    (have && shiny ? '<span class="shiny-tag">SHINY</span>' : '') +
+    '<img loading="lazy" alt="" src="' + (have && shiny ? pokeShinySprite(id) : pokeSprite(id)) + '">' +
+    '<div class="num">#' + String(id).padStart(3, '0') + '</div>' +
+    '<div class="nm">' + (have ? name : '???') + '</div>' +
+    (have && ty ? '<span class="tp" style="background:' + ty.color + '">' + ty.name + '</span>' : '');
+  return el;
 }
 
 function render() {
-  setTeamColor();
+  document.getElementById('nameBadge').textContent = state.name || 'Entrenador';
   const sc = computeScore();
   document.getElementById('pointsBig').textContent = sc.pts;
   document.getElementById('countSmall').textContent = sc.count + ' de ' + POKEMON.length;
-  document.getElementById('intro').classList.toggle('hidden', sc.count > 0);
+  document.getElementById('intro').classList.toggle('hidden', sc.count > 0 || !!state.ditto);
 
   const rows = document.getElementById('progressRows');
   rows.innerHTML = '';
@@ -188,22 +220,18 @@ function render() {
       '<span class="' + (info.have === info.total ? 'done' : '') + '">' + info.have + '/' + info.total + '</span>';
     rows.appendChild(row);
   });
+  const extras = [];
+  if (sc.shinies) extras.push(sc.shinies + ' shiny');
+  if (state.ditto) extras.push('Ditto atrapado');
+  document.getElementById('extrasLine').textContent = extras.length ? 'Sorpresas: ' + extras.join(', ') : '';
 
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
   POKEMON.slice().sort((a, b) => a.id - b.id).forEach(p => {
-    const have = !!state.caught[p.code];
-    const el = document.createElement('div');
-    el.className = 'mon' + (have ? '' : ' missing');
-    const ty = POKE_TYPES[p.type];
-    el.innerHTML =
-      (p.rare ? '<span class="star">★</span>' : '') +
-      '<img loading="lazy" alt="" src="' + pokeSprite(p.id) + '">' +
-      '<div class="num">#' + String(p.id).padStart(3, '0') + '</div>' +
-      '<div class="nm">' + (have ? p.name : '???') + '</div>' +
-      (have ? '<span class="tp" style="background:' + ty.color + '">' + ty.name + '</span>' : '');
-    grid.appendChild(el);
+    const c = state.caught[p.code];
+    grid.appendChild(monCard(p.id, p.name, !!c, c && c.shiny, p.type, '', p.rare));
   });
+  grid.appendChild(monCard(DITTO.id, DITTO.name, !!state.ditto, state.ditto && state.ditto.shiny, null, 'ditto-slot', false));
 }
 
 function toast(msg) {
@@ -211,62 +239,165 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.remove('hidden');
   clearTimeout(toast._h);
-  toast._h = setTimeout(() => t.classList.add('hidden'), 3200);
+  toast._h = setTimeout(() => t.classList.add('hidden'), 3600);
 }
 
-function showCapture(p, isNew) {
-  const ty = POKE_TYPES[p.type];
-  document.getElementById('captureHeader').textContent = isNew ? '¡Pokémon registrado!' : 'Ya estaba en tu Pokédex';
-  document.getElementById('captureImg').src = pokeSprite(p.id);
-  document.getElementById('captureTitle').textContent = p.name;
-  const pts = p.rare ? POKE_POINTS.rare : POKE_POINTS.normal;
-  document.getElementById('capturePts').textContent = isNew
-    ? '+' + pts + (pts === 1 ? ' punto' : ' puntos') + (p.rare ? (p.type === 'legendario' ? ', ¡es legendario!' : ', ¡es un Pokémon raro!') : '') + '  ·  Tipo ' + ty.name
-    : 'Tipo ' + ty.name + ', no suma de nuevo';
-  document.getElementById('capturePts').style.color = isNew ? '#2E7D32' : '#8a7a5c';
-  document.getElementById('captureOverlay').classList.remove('hidden');
+// =================== Capture popups (queued) ===================
+
+const popupQueue = [];
+let popupOpen = false;
+
+function queuePopup(p) { popupQueue.push(p); if (!popupOpen) nextPopup(); }
+
+function nextPopup() {
+  const p = popupQueue.shift();
+  const overlay = document.getElementById('captureOverlay');
+  if (!p) { popupOpen = false; overlay.classList.add('hidden'); return; }
+  popupOpen = true;
+  const modal = document.getElementById('captureModal');
+  modal.className = 'modal' + (p.kind === 'shiny' ? ' shiny-modal' : p.kind === 'ditto' ? ' ditto-modal' : '');
+  modal.querySelectorAll('.sparkle').forEach(s => s.remove());
+  document.getElementById('captureHeader').textContent = p.header;
+  const img = document.getElementById('captureImg');
+  img.className = 'capture-img';
+  void img.offsetWidth;
+  img.src = p.img;
+  document.getElementById('captureTitle').textContent = p.title;
+  const pts = document.getElementById('capturePts');
+  pts.textContent = p.text;
+  pts.style.color = p.muted ? '#8a7a5c' : '#2E7D32';
+  document.getElementById('btnCaptureOk').textContent = p.button || 'Seguir buscando';
+  if (p.kind === 'shiny') addSparkles(modal);
+  if (p.morphTo) {
+    setTimeout(() => {
+      img.classList.add('morph');
+      setTimeout(() => { img.src = p.morphTo.img; document.getElementById('captureTitle').textContent = p.morphTo.title; }, 520);
+      setTimeout(() => { document.getElementById('captureHeader').textContent = p.morphTo.header; pts.textContent = p.morphTo.text; pts.style.color = '#2E7D32'; }, 1100);
+    }, 1300);
+  }
+  overlay.classList.remove('hidden');
+}
+
+function addSparkles(modal) {
+  for (let i = 0; i < 10; i++) {
+    const s = document.createElement('span');
+    s.className = 'sparkle';
+    s.textContent = '✦';
+    s.style.left = (8 + Math.random() * 84) + '%';
+    s.style.top = (8 + Math.random() * 60) + '%';
+    s.style.animationDelay = (Math.random() * 1.4) + 's';
+    modal.appendChild(s);
+  }
+}
+
+function ptsText(p, shiny) {
+  let n = p.rare ? POKE_POINTS.rare : POKE_POINTS.normal;
+  if (shiny) n += POKE_POINTS.shinyBonus;
+  return '+' + n + (n === 1 ? ' punto' : ' puntos') + '  ·  Tipo ' + POKE_TYPES[p.type].name;
+}
+
+// =================== Capture logic ===================
+
+function register(p, shiny) {
+  state.caught[p.code] = { t: Date.now(), shiny: !!shiny };
 }
 
 function capture(code) {
   const p = pokeByCode(code);
   if (!p) { toast('Ese código no corresponde a ningún Pokémon'); return; }
   const before = computeScore();
-  const isNew = !state.caught[code];
-  if (isNew) state.caught[code] = Date.now();
+  const have = state.caught[code];
+
+  if (!have) {
+    // Ditto in disguise: you get Ditto instead, the real one is still out there.
+    if (!state.ditto && roll(POKE_ODDS.ditto)) {
+      const dShiny = roll(POKE_ODDS.shiny);
+      state.ditto = { t: Date.now(), shiny: dShiny };
+      saveState(); render();
+      queuePopup({
+        kind: 'ditto', header: '¡Un ' + p.name + ' salvaje apareció!', img: pokeSprite(p.id), title: p.name, text: 'Hmm... algo raro pasa', muted: true,
+        morphTo: {
+          header: '¡Era un Ditto disfrazado!', img: dShiny ? pokeShinySprite(DITTO.id) : pokeSprite(DITTO.id),
+          title: dShiny ? 'Ditto shiny' : 'Ditto',
+          text: '+' + (POKE_POINTS.ditto + (dShiny ? POKE_POINTS.shinyBonus : 0)) + ' puntos. El ' + p.name + ' de verdad sigue ahí: escanealo otra vez.'
+        },
+        button: '¡Qué tramposo!'
+      });
+      return;
+    }
+
+    const shiny = roll(POKE_ODDS.shiny);
+    register(p, shiny);
+    queuePopup(shiny
+      ? { kind: 'shiny', header: '¡¿QUÉ?! ¡Te salió un shiny!', img: pokeShinySprite(p.id), title: p.name + ' shiny', text: ptsText(p, true) }
+      : { kind: 'normal', header: '¡Pokémon registrado!', img: pokeSprite(p.id), title: p.name, text: ptsText(p, false) + (p.rare ? ', ¡es legendario!' : '') });
+
+    // A second wild Pokémon shows up (never a legendary).
+    if (roll(POKE_ODDS.bonus)) {
+      const pool = POKEMON.filter(x => !x.rare && !state.caught[x.code]);
+      if (pool.length) {
+        const b = pool[Math.floor(Math.random() * pool.length)];
+        const bShiny = roll(POKE_ODDS.shiny);
+        register(b, bShiny);
+        queuePopup({
+          kind: bShiny ? 'shiny' : 'normal',
+          header: bShiny ? '¡Otro Pokémon apareció, y es shiny!' : '¡Otro Pokémon salvaje apareció!',
+          img: bShiny ? pokeShinySprite(b.id) : pokeSprite(b.id), title: b.name + (bShiny ? ' shiny' : ''),
+          text: ptsText(b, bShiny) + ', ¡captura doble!'
+        });
+      }
+    }
+  } else if (have.shiny) {
+    queuePopup({ kind: 'shiny', header: 'Ya estaba en tu Pokédex', img: pokeShinySprite(p.id), title: p.name + ' shiny', text: 'Ya es shiny, no se puede mejorar', muted: true });
+  } else {
+    // Re-capture: a chance to turn it shiny, with a cooldown so nobody spams the QR.
+    const last = state.lastTry[code] || have.t || 0;
+    const waitMs = POKE_ODDS.rerollCooldownMin * 60000 - (Date.now() - last);
+    if (waitMs > 0) {
+      const min = Math.ceil(waitMs / 60000);
+      queuePopup({ kind: 'normal', header: 'Ya estaba en tu Pokédex', img: pokeSprite(p.id), title: p.name, text: 'Podés volver a intentar la recaptura en ' + min + ' min, a ver si sale shiny', muted: true });
+    } else {
+      state.lastTry[code] = Date.now();
+      if (roll(POKE_ODDS.rerollShiny)) {
+        have.shiny = true;
+        queuePopup({ kind: 'shiny', header: '¡Recaptura shiny!', img: pokeShinySprite(p.id), title: p.name + ' shiny', text: '+' + POKE_POINTS.shinyBonus + ' puntos extra por el shiny' });
+      } else {
+        queuePopup({ kind: 'normal', header: 'Recaptura', img: pokeSprite(p.id), title: p.name, text: 'Esta vez no salió shiny. Probá de nuevo en ' + POKE_ODDS.rerollCooldownMin + ' min', muted: true });
+      }
+    }
+  }
+
   saveState();
   render();
-  showCapture(p, isNew);
-  if (isNew) {
-    const after = computeScore();
-    if (after.fullTypes > before.fullTypes) {
-      setTimeout(() => toast((p.type === 'legendario' ? '¡Atrapaste a los 3 legendarios!' : '¡Completaste todos los de tipo ' + POKE_TYPES[p.type].name + '!') + ' +' + POKE_POINTS.fullType + ' puntos'), 400);
-    }
+  const after = computeScore();
+  if (after.fullTypes > before.fullTypes) {
+    setTimeout(() => toast((p.type === 'legendario' ? '¡Atrapaste a los 3 legendarios!' : '¡Completaste todos los de tipo ' + POKE_TYPES[p.type].name + '!') + ' +' + POKE_POINTS.fullType + ' puntos'), 400);
   }
 }
 
-function showTeamPicker() {
-  const box = document.getElementById('teamPick');
-  box.innerHTML = '';
-  POKE_TYPE_ORDER.forEach(t => {
-    const b = document.createElement('button');
-    b.textContent = POKE_TYPES[t].name;
-    b.style.background = POKE_TYPES[t].color;
-    b.onclick = () => {
-      state.team = t;
-      saveState();
-      document.getElementById('teamOverlay').classList.add('hidden');
-      render();
-      if (state.pending) {
-        const code = state.pending;
-        state.pending = null;
-        saveState();
-        capture(code);
-      }
-    };
-    box.appendChild(b);
-  });
-  document.getElementById('teamOverlay').classList.remove('hidden');
+// =================== Name, hash, host view ===================
+
+function showNamePrompt() {
+  document.getElementById('nameInput').value = state.name || '';
+  document.getElementById('nameOverlay').classList.remove('hidden');
+  setTimeout(() => document.getElementById('nameInput').focus(), 100);
 }
+
+document.getElementById('btnNameOk').onclick = () => {
+  const n = document.getElementById('nameInput').value.trim();
+  if (!n) { document.getElementById('nameInput').focus(); return; }
+  state.name = n.slice(0, 20);
+  saveState();
+  document.getElementById('nameOverlay').classList.add('hidden');
+  render();
+  if (state.pending) {
+    const code = state.pending;
+    state.pending = null;
+    saveState();
+    capture(code);
+  }
+};
+document.getElementById('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('btnNameOk').click(); });
 
 function handleHash() {
   const code = decodeURIComponent((location.hash || '').replace(/^#/, '')).trim().toLowerCase();
@@ -274,13 +405,13 @@ function handleHash() {
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   if (!pokeByCode(code)) {
     toast('Ese código no corresponde a ningún Pokémon');
-    if (!state.team) showTeamPicker();
+    if (!state.name) showNamePrompt();
     return;
   }
-  if (!state.team) {
+  if (!state.name) {
     state.pending = code;
     saveState();
-    showTeamPicker();
+    showNamePrompt();
     return;
   }
   capture(code);
@@ -288,38 +419,40 @@ function handleHash() {
 
 function showHostView() {
   const sc = computeScore();
-  const t = state.team ? POKE_TYPES[state.team] : null;
-  document.getElementById('hvTeam').textContent = t ? 'Equipo ' + t.name : 'Sin equipo';
+  document.getElementById('hvName').textContent = state.name || 'Entrenador';
   document.getElementById('hvPts').textContent = sc.pts;
-  document.getElementById('hvSub').textContent = 'puntos  ·  ' + sc.count + ' de ' + POKEMON.length + ' Pokémon' + (sc.fullTypes ? '  ·  ' + sc.fullTypes + ' tipo' + (sc.fullTypes > 1 ? 's' : '') + ' completo' + (sc.fullTypes > 1 ? 's' : '') : '');
-  const rares = POKEMON.filter(p => p.rare && state.caught[p.code]).map(p => p.name);
-  document.getElementById('hvRares').textContent = rares.length ? 'Raros: ' + rares.join(', ') : '';
+  document.getElementById('hvSub').textContent = 'puntos  ·  ' + sc.count + ' de ' + POKEMON.length + ' Pokémon' + (sc.fullTypes ? '  ·  ' + sc.fullTypes + ' grupo' + (sc.fullTypes > 1 ? 's' : '') + ' completo' + (sc.fullTypes > 1 ? 's' : '') : '');
+  const lines = [];
+  const legends = POKEMON.filter(p => p.rare && state.caught[p.code]).map(p => p.name);
+  if (legends.length) lines.push('Legendarios: ' + legends.join(', '));
+  const shinies = POKEMON.filter(p => state.caught[p.code] && state.caught[p.code].shiny).map(p => p.name);
+  if (state.ditto && state.ditto.shiny) shinies.push('Ditto');
+  if (shinies.length) lines.push('Shiny: ' + shinies.join(', '));
+  if (state.ditto) lines.push('Atrapó un Ditto');
+  document.getElementById('hvExtra').innerHTML = lines.map(l => l.replace(/[<>&]/g, '')).join('<br>');
   document.getElementById('hvTime').textContent = new Date().toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' });
   document.getElementById('hostView').classList.remove('hidden');
 }
 
-document.getElementById('btnCaptureOk').onclick = () => document.getElementById('captureOverlay').classList.add('hidden');
+document.getElementById('btnCaptureOk').onclick = nextPopup;
 document.getElementById('btnHost').onclick = showHostView;
 document.getElementById('btnHostClose').onclick = () => document.getElementById('hostView').classList.add('hidden');
-document.getElementById('btnChangeTeam').onclick = () => {
-  if (confirm('¿Cambiar de equipo? Los Pokémon registrados se mantienen.')) showTeamPicker();
-};
+document.getElementById('btnChangeName').onclick = showNamePrompt;
 document.getElementById('btnReset').onclick = () => {
   if (confirm('¿Borrar todos los Pokémon registrados en este teléfono?') && confirm('¿Seguro? No se puede deshacer.')) {
-    state = { team: null, caught: {}, pending: null };
+    state = { name: state.name, caught: {}, ditto: null, lastTry: {}, pending: null };
     saveState();
     render();
-    showTeamPicker();
   }
 };
 
 window.addEventListener('hashchange', handleHash);
 window.addEventListener('storage', e => { if (e.key === STORE_KEY) { state = loadState(); render(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { state = loadState(); render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !popupOpen) { state = loadState(); render(); } });
 
 render();
 if (location.hash) handleHash();
-else if (!state.team) showTeamPicker();
+else if (!state.name) showNamePrompt();
 </script>
 </body>
 </html>
