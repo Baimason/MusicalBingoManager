@@ -110,7 +110,7 @@
 <main>
   <div class="card" id="intro">
     <b>¿Cómo funciona?</b><br>
-    Escaneá con la cámara del celular el código QR de cada Pokémon que encontrés, en los cartones de los demás o escondidos por la casa. Cada uno se registra solo en esta Pokédex. A veces salen sorpresas...
+    Escaneá con la cámara del celular el código QR de cada Pokémon que encontrés, en los cartones de los demás o escondidos por la casa. Cada uno se registra solo en esta Pokédex.
   </div>
 
   <div class="card">
@@ -270,7 +270,7 @@ function render() {
     const left = Math.ceil((e.t + POKE_ODDS.eggHatchMin * 60000 - Date.now()) / 60000);
     return left > 0 ? 'eclosiona en ' + left + ' min' : 'a punto de eclosionar';
   });
-  document.getElementById('extrasLine').innerHTML = (extras.length ? 'Sorpresas: ' + extras.join(', ') : '') +
+  document.getElementById('extrasLine').innerHTML = (extras.length ? 'Extras: ' + extras.join(', ') : '') +
     (eggLines.length ? '<div class="eggs-line">Huevos: ' + eggLines.join(', ') + '</div>' : '');
 
   const grid = document.getElementById('grid');
@@ -281,10 +281,10 @@ function render() {
     if (c && c.stolen) el.insertAdjacentHTML('beforeend', '<div class="stolen-tag">ROBADO</div>');
     grid.appendChild(el);
   });
-  grid.appendChild(monCard(DITTO.id, DITTO.name, !!state.ditto, state.ditto && state.ditto.shiny, null, 'ditto-slot', false));
-  grid.appendChild(monCard(SNORLAX.id, SNORLAX.name, !!state.snorlax, state.snorlax && state.snorlax.shiny, null, 'ditto-slot', false));
+  if (state.ditto) grid.appendChild(monCard(DITTO.id, DITTO.name, true, state.ditto.shiny, null, 'ditto-slot', false));
+  if (state.snorlax) grid.appendChild(monCard(SNORLAX.id, SNORLAX.name, true, state.snorlax.shiny, null, 'ditto-slot', false));
   if (state.missingno) grid.appendChild(monCard(0, 'MissingNo.', true, false, null, 'ditto-slot', false, MISSINGNO_IMG));
-  grid.appendChild(monCard(150, 'Mewtwo', !!state.raidMons[150], state.raidMons[150] && state.raidMons[150].shiny, null, 'ditto-slot', false));
+  if (state.raidMons[150]) grid.appendChild(monCard(150, 'Mewtwo', true, state.raidMons[150].shiny, null, 'ditto-slot', false));
   if (window.afterRender) afterRender(sc);
 }
 
