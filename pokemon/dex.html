@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#C0262D">
 <title>Pokédex del Bingo</title>
 <script src="pokemon-data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="pokemon-online.js"></script>
 <style>
   :root { --red: #C0262D; --cream: #FFFBF2; --outline: #1A1A1A; --text: #2B2620; --gold: #E8B923; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -43,6 +48,8 @@
   .mon.shiny { background: linear-gradient(135deg, #FFF8D6, #FFFFFF 50%, #FFF1B8); border-color: #D4A017; box-shadow: 0 0 0 2px #F6D45A; }
   .mon .shiny-tag { position: absolute; top: 4px; left: 6px; font-size: 10px; font-weight: 900; color: #B8860B; }
   .mon.ditto-slot { border-style: dashed; }
+  .mon.stolen img { filter: grayscale(1); opacity: .35; }
+  .stolen-tag { position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%) rotate(-14deg); background: #C0262D; color: white; font-weight: 900; font-size: 13px; padding: 2px 8px; border-radius: 6px; border: 2px solid var(--outline); }
 
   button { font-family: inherit; font-weight: bold; border: 3px solid var(--outline); border-radius: 12px; background: #F5C451; color: var(--outline); padding: 12px 16px; font-size: 16px; cursor: pointer; }
   .btn-full { width: 100%; }
@@ -150,9 +157,11 @@
 </div>
 
 <div class="toast hidden" id="toast"></div>
+<script src="dex-online.js" defer></script>
 
 <script>
-const STORE_KEY = 'pokedex_bingo_v2';
+// ?slot=x keeps a separate Pokédex in the same browser (testing several players in one browser).
+const STORE_KEY = 'pokedex_bingo_v2' + (new URLSearchParams(location.search).get('slot') || '');
 
 // caught[code] = { t: timestamp, shiny: bool }; ditto = null | { t, shiny }; lastTry[code] = timestamp of last shiny re-roll.
 function loadState() {
@@ -160,15 +169,17 @@ function loadState() {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (s && typeof s === 'object') {
       return { name: s.name || '', caught: s.caught || {}, ditto: s.ditto || null, lastTry: s.lastTry || {}, pending: s.pending || null,
-        scans: s.scans || {}, eggs: s.eggs || {}, missingno: s.missingno || null, boostUntil: s.boostUntil || 0, snorlax: s.snorlax || null };
+        scans: s.scans || {}, eggs: s.eggs || {}, missingno: s.missingno || null, boostUntil: s.boostUntil || 0, snorlax: s.snorlax || null,
+        raidMons: s.raidMons || {}, seen: s.seen || {} };
     }
   } catch (e) {}
   return emptyState('');
 }
 function emptyState(name) {
-  return { name, caught: {}, ditto: null, lastTry: {}, pending: null, scans: {}, eggs: {}, missingno: null, boostUntil: 0, snorlax: null };
+  return { name, caught: {}, ditto: null, lastTry: {}, pending: null, scans: {}, eggs: {}, missingno: null, boostUntil: 0, snorlax: null, raidMons: {}, seen: {} };
 }
 let state = loadState();
+let onlineBonus = 0; // points earned online (Team Rocket good deeds, duels, raid last hits), filled by dex-online.js
 function saveState() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
 }
@@ -196,7 +207,7 @@ function computeScore() {
   POKEMON.forEach(p => {
     perType[p.type].total++;
     const c = state.caught[p.code];
-    if (c) {
+    if (c && !c.stolen) {
       perType[p.type].have++;
       count++;
       pts += p.rare ? POKE_POINTS.rare : POKE_POINTS.normal;
@@ -212,6 +223,7 @@ function computeScore() {
     if (state.snorlax.shiny) { pts += POKE_POINTS.shinyBonus; shinies++; }
   }
   if (state.missingno) pts += POKE_POINTS.missingno;
+  Object.values(state.raidMons || {}).forEach(r => { pts += POKE_POINTS.snorlax; if (r.shiny) { pts += POKE_POINTS.shinyBonus; shinies++; } });
   let fullTypes = 0;
   POKE_DEX_GROUPS.forEach(t => { if (perType[t].have === perType[t].total) { pts += POKE_POINTS.fullType; fullTypes++; } });
   return { pts, count, perType, fullTypes, shinies };
@@ -234,7 +246,7 @@ function monCard(id, name, have, shiny, typeKey, extraClass, star, customImg) {
 function render() {
   document.getElementById('nameBadge').textContent = state.name || 'Entrenador';
   const sc = computeScore();
-  document.getElementById('pointsBig').textContent = sc.pts;
+  document.getElementById('pointsBig').textContent = sc.pts + onlineBonus;
   document.getElementById('countSmall').textContent = sc.count + ' de ' + POKEMON.length;
   document.getElementById('intro').classList.toggle('hidden', sc.count > 0 || !!state.ditto);
 
@@ -265,11 +277,15 @@ function render() {
   grid.innerHTML = '';
   POKEMON.slice().sort((a, b) => a.id - b.id).forEach(p => {
     const c = state.caught[p.code];
-    grid.appendChild(monCard(p.id, p.name, !!c, c && c.shiny, p.type, '', p.rare));
+    const el = monCard(p.id, p.name, !!c, c && c.shiny, p.type, c && c.stolen ? 'stolen' : '', p.rare);
+    if (c && c.stolen) el.insertAdjacentHTML('beforeend', '<div class="stolen-tag">ROBADO</div>');
+    grid.appendChild(el);
   });
   grid.appendChild(monCard(DITTO.id, DITTO.name, !!state.ditto, state.ditto && state.ditto.shiny, null, 'ditto-slot', false));
   grid.appendChild(monCard(SNORLAX.id, SNORLAX.name, !!state.snorlax, state.snorlax && state.snorlax.shiny, null, 'ditto-slot', false));
   if (state.missingno) grid.appendChild(monCard(0, 'MissingNo.', true, false, null, 'ditto-slot', false, MISSINGNO_IMG));
+  grid.appendChild(monCard(150, 'Mewtwo', !!state.raidMons[150], state.raidMons[150] && state.raidMons[150].shiny, null, 'ditto-slot', false));
+  if (window.afterRender) afterRender(sc);
 }
 
 function toast(msg) {
@@ -344,6 +360,8 @@ function register(p, shiny) {
 
 function codeKind(code) {
   if (pokeByCode(code)) return 'poke';
+  if (/^rk[-_a-z0-9]+$/i.test(code)) return 'rocket';
+  if (/^dl[-_a-z0-9]+$/i.test(code)) return 'duel';
   if (EGG_CODES.includes(code)) return 'egg';
   if (code === MISSINGNO_CODE) return 'missingno';
   if (code.startsWith('zz')) return 'flute';
@@ -381,6 +399,10 @@ function checkEggs() {
 }
 
 function specialCapture(kind, code) {
+  if (kind === 'rocket' || kind === 'duel') {
+    if (window.onlineCode) onlineCode(kind, code); else toast('Esto necesita internet');
+    return;
+  }
   if (kind === 'egg') {
     const e = state.eggs[code];
     if (e) {
@@ -489,6 +511,7 @@ function capture(code) {
 
     const shiny = shinyRoll();
     register(p, shiny);
+    if (window.afterNewCapture) setTimeout(() => afterNewCapture(p), 0);
     queuePopup(shiny
       ? { kind: 'shiny', header: '¡¿QUÉ?! ¡Te salió un shiny!', img: pokeShinySprite(p.id), title: p.name + ' shiny', text: ptsText(p, true) }
       : { kind: 'normal', header: '¡Pokémon registrado!', img: pokeSprite(p.id), title: p.name, text: ptsText(p, false) + (p.rare ? ', ¡es legendario!' : '') });
@@ -585,7 +608,8 @@ document.getElementById('btnNameOk').onclick = () => {
 document.getElementById('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('btnNameOk').click(); });
 
 function handleHash() {
-  const code = decodeURIComponent((location.hash || '').replace(/^#/, '')).trim().toLowerCase();
+  let code = decodeURIComponent((location.hash || '').replace(/^#/, '')).trim();
+  if (!/^(rk|dl)/.test(code)) code = code.toLowerCase();
   if (!code) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   if (!codeKind(code)) {
@@ -605,7 +629,7 @@ function handleHash() {
 function showHostView() {
   const sc = computeScore();
   document.getElementById('hvName').textContent = state.name || 'Entrenador';
-  document.getElementById('hvPts').textContent = sc.pts;
+  document.getElementById('hvPts').textContent = sc.pts + onlineBonus;
   document.getElementById('hvSub').textContent = 'puntos  ·  ' + sc.count + ' de ' + POKEMON.length + ' Pokémon' + (sc.fullTypes ? '  ·  ' + sc.fullTypes + ' grupo' + (sc.fullTypes > 1 ? 's' : '') + ' completo' + (sc.fullTypes > 1 ? 's' : '') : '');
   const lines = [];
   const legends = POKEMON.filter(p => p.rare && state.caught[p.code]).map(p => p.name);

@@ -100,7 +100,8 @@ Object.assign(POKE_ODDS, {
   eggShiny: 8,           // shiny odds for a hatched Pokémon
   missingnoBoostMin: 10, // minutes of boosted shiny odds after finding MissingNo
   missingnoShinyDiv: 3,  // shiny odds are divided by this while boosted (1/25 becomes 1/8)
-  fluteMin: 5            // minutes the Snorlax QR stays valid on the TV
+  fluteMin: 5,           // minutes the Snorlax QR stays valid on the TV
+  rocket: 15             // a new capture triggers a Team Rocket theft (needs other players online)
 });
 Object.assign(POKE_POINTS, { snorlax: 3, missingno: 1 });
 

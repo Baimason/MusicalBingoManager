@@ -82,6 +82,32 @@
   #flautaQR { width: min(22vw, 36vh); height: min(22vw, 36vh); image-rendering: pixelated; }
   .fl-title { font-size: min(3.2vw, 5vh); font-weight: 900; color: var(--accent); }
   .fl-sub { font-size: min(1.6vw, 2.6vh); font-weight: bold; max-width: 18vw; }
+  #raidTV, #tablaTV { position: fixed; inset: 0; z-index: 110; background: radial-gradient(circle at 50% 35%, #2B3F86, #1D2C5E 60%, #0E1735); color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3vh 3vw; gap: 2vh; overflow: hidden; }
+  #tablaTV { z-index: 120; }
+  .rt-title { font-size: min(5vw, 8vh); font-weight: 900; color: #FFCB05; -webkit-text-stroke: 2px #2A75BB; paint-order: stroke fill; text-shadow: 3px 3px 0 #2A75BB; text-align: center; }
+  .rt-row { display: flex; align-items: center; justify-content: center; gap: 4vw; width: 100%; }
+  .rt-boss { width: min(32vw, 48vh); height: min(32vw, 48vh); object-fit: contain; filter: drop-shadow(0 0 30px rgba(255,255,255,.35)); }
+  .rt-boss.breath { animation: breath 2.2s ease-in-out infinite; }
+  @keyframes breath { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .rt-boss.shake { animation: shake .2s; }
+  @keyframes shake { 0% { transform: translateX(0); } 33% { transform: translateX(-14px); filter: brightness(2); } 66% { transform: translateX(12px); } 100% { transform: translateX(0); } }
+  .rt-qr { background: white; padding: 1.2vh; border-radius: 18px; }
+  .rt-qr canvas { width: min(24vw, 38vh); height: min(24vw, 38vh); display: block; image-rendering: pixelated; }
+  .rt-sub { font-size: min(2.2vw, 3.6vh); font-weight: bold; text-align: center; }
+  .rt-big { font-size: min(7vw, 12vh); font-weight: 900; color: #FFCB05; line-height: 1; }
+  .rt-chips { display: flex; flex-wrap: wrap; gap: 1vh; justify-content: center; max-width: 90vw; }
+  .rt-chip { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.12); border-radius: 30px; padding: 4px 14px 4px 4px; font-weight: bold; font-size: min(1.6vw, 2.6vh); }
+  .rt-chip img { width: min(3.5vw, 5.5vh); height: min(3.5vw, 5.5vh); object-fit: contain; }
+  .rt-hp { width: 80vw; height: 4.5vh; border: 4px solid white; border-radius: 30px; overflow: hidden; background: #0E1735; }
+  .rt-hp > div { height: 100%; background: linear-gradient(90deg, #4CAF50, #8BC34A); transition: width .3s; }
+  .rt-hp.low > div { background: linear-gradient(90deg, #E53935, #FF7043); }
+  .rt-top { display: flex; gap: 2vw; justify-content: center; flex-wrap: wrap; font-size: min(1.8vw, 3vh); font-weight: bold; }
+  .rt-top span { background: rgba(255,255,255,.12); padding: 6px 16px; border-radius: 20px; }
+  .rt-banner { font-size: min(4.5vw, 7.5vh); font-weight: 900; background: #FFCB05; color: #1D2C5E; border: 5px solid white; border-radius: 26px; padding: 1.5vh 3vw; text-align: center; animation: pkpop .6s cubic-bezier(.2,1.6,.4,1); }
+  .tb-table { width: min(80vw, 1100px); border-collapse: collapse; font-size: min(2.4vw, 3.8vh); }
+  .tb-table td { padding: 1vh 1.5vw; border-bottom: 2px solid rgba(255,255,255,.15); }
+  .tb-table tr:first-child td { color: #FFCB05; font-size: 1.2em; font-weight: 900; }
+  .tb-table td.pts { text-align: right; font-weight: 900; }
   /* ===== Pokémon theme ===== */
   :root { --cream: #FFFFFF; --outline: #1D2C5E; --gold: #FFCB05; --accent: #E3350D; --text: #1D2C5E; --bg: #EEF3FB; --poke-blue: #2A75BB; }
   body { background: var(--bg); }
@@ -125,6 +151,8 @@
 </div>
 
 <div id="vistaPoke" class="hidden"></div>
+<div id="raidTV" class="hidden"></div>
+<div id="tablaTV" class="hidden"></div>
 <div id="flautaBox" class="hidden">
   <img id="flautaImg" alt="">
   <div class="fl-text"><div class="fl-title">¡Snorlax despertó!</div><div class="fl-sub">Sonó la Pokéflauta. Escanealo antes de que termine la canción</div></div>
@@ -360,6 +388,72 @@ async function animarJefe(ev, run) {
   document.getElementById('pkBanner').innerHTML = '<div class="pk-banner">¡' + w.name + ' derrota a ' + b.pokeName + '!</div>';
 }
 
+// =================== Raid y tabla ===================
+
+let raidShown = null, lastHp = null;
+
+function qrToCanvas(cv, text) {
+  const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+  const n = qr.getModuleCount(), q = 2, size = 600, cell = size / (n + q * 2);
+  cv.width = cv.height = size;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size); ctx.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(Math.floor((c + q) * cell), Math.floor((r + q) * cell), Math.ceil(cell), Math.ceil(cell));
+}
+
+function escHtml(s) { return String(s == null ? '' : s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c])); }
+
+function mostrarRaid(msg) {
+  const r = msg.raid, v = document.getElementById('raidTV');
+  if (!r || r.status === 'closed') { v.classList.add('hidden'); raidShown = null; return; }
+  const boss = r.boss, img = boss.shiny ? pokeShinySprite(boss.id) : pokeSprite(boss.id);
+  const key = r.id + ':' + r.status;
+  document.getElementById('conectando').classList.add('hidden');
+  v.classList.remove('hidden');
+  if (raidShown !== key) {
+    raidShown = key; lastHp = null;
+    if (r.status === 'lobby') {
+      v.innerHTML = '<div class="rt-title">¡RAID! Apareció ' + escHtml(boss.name) + '</div>' +
+        '<div class="rt-row"><img class="rt-boss breath" src="' + img + '"><div style="text-align:center"><div class="rt-qr"><canvas id="rtQR"></canvas></div>' +
+        '<div class="rt-sub" style="margin-top:1vh">Abrí tu Pokédex y tocá "Unirse"</div></div></div>' +
+        '<div class="rt-sub" id="rtCount"></div><div class="rt-chips" id="rtChips"></div>';
+      qrToCanvas(document.getElementById('rtQR'), msg.dexUrl);
+    } else if (r.status === 'active') {
+      v.innerHTML = '<div class="rt-title">¡A pelear contra ' + escHtml(boss.name) + '!</div><img class="rt-boss" id="rtBoss" src="' + img + '">' +
+        '<div class="rt-hp" id="rtHp"><div></div></div><div class="rt-sub" id="rtTime"></div><div class="rt-top" id="rtTop"></div>';
+    } else if (r.status === 'won') {
+      v.innerHTML = '<img class="rt-boss" src="' + img + '" style="filter:grayscale(.6) brightness(.8)"><div class="rt-banner">¡' + escHtml(r.winnerName) + ' dio el golpe final!</div>' +
+        '<div class="rt-sub">Todos los que pelearon capturaron a ' + escHtml(boss.name) + '</div><div class="rt-top" id="rtTop"></div>';
+    } else if (r.status === 'escaped') {
+      v.innerHTML = '<img class="rt-boss" src="' + img + '" style="opacity:.5"><div class="rt-banner">¡' + escHtml(boss.name) + ' huyó!</div><div class="rt-sub">No le bajaron toda la vida a tiempo</div>';
+    }
+  }
+  if (r.status === 'lobby') {
+    document.getElementById('rtCount').innerHTML = 'Empieza en <span class="rt-big">' + r.startIn + '</span> s  ·  ' + r.joined.length + ' entrenadores listos';
+    document.getElementById('rtChips').innerHTML = r.joined.map(j => '<span class="rt-chip"><img src="' + (j.shiny ? pokeShinySprite(j.id) : pokeSprite(j.id)) + '">' + escHtml(j.n) + '</span>').join('');
+  }
+  if (r.status === 'active') {
+    const pct = r.maxHp ? Math.max(0, r.hp / r.maxHp) : 1;
+    const hp = document.getElementById('rtHp');
+    hp.firstElementChild.style.width = (pct * 100) + '%';
+    hp.classList.toggle('low', pct < 0.25);
+    if (lastHp !== null && r.hp < lastHp) { const b = document.getElementById('rtBoss'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
+    lastHp = r.hp;
+    document.getElementById('rtTime').textContent = 'Quedan ' + r.endIn + ' segundos';
+  }
+  const top = document.getElementById('rtTop');
+  if (top) top.innerHTML = r.top.map((t, i) => '<span>' + (i + 1) + '. ' + escHtml(t.n) + ' ' + t.d + '</span>').join('');
+}
+
+function mostrarTabla(rows) {
+  const v = document.getElementById('tablaTV');
+  document.getElementById('conectando').classList.add('hidden');
+  v.innerHTML = '<div class="rt-title">Tabla de entrenadores</div><table class="tb-table">' +
+    rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td>' + escHtml(r.name) + '</td><td>' + r.count + ' Pokémon' + (r.shinies ? ', ' + r.shinies + ' shiny' : '') + '</td><td class="pts">' + r.pts + '</td></tr>').join('') +
+    '</table>';
+  v.classList.remove('hidden');
+}
+
 function mostrarFlauta(msg) {
   const cv = document.getElementById('flautaQR');
   const ctx = cv.getContext('2d');
@@ -387,6 +481,9 @@ syncChannel.onmessage = (e) => {
   if (msg.tipo === 'poke') { mostrarPoke(msg.evento); return; }
   if (msg.tipo === 'pokeCerrar') { cerrarPoke(); return; }
   if (msg.tipo === 'flauta') { mostrarFlauta(msg); return; }
+  if (msg.tipo === 'raid') { mostrarRaid(msg); return; }
+  if (msg.tipo === 'tabla') { mostrarTabla(msg.rows); return; }
+  if (msg.tipo === 'tablaFin') { document.getElementById('tablaTV').classList.add('hidden'); return; }
   if (msg.tipo === 'flautaFin') { document.getElementById('flautaBox').classList.add('hidden'); return; }
   if (msg.tipo === 'estado') { estado = msg.estado; renderBingo(); }
   else if (msg.tipo === 'modo') { modo = msg.modo; aplicarModo(); }

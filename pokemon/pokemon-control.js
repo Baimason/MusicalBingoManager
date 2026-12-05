@@ -370,7 +370,6 @@ function renderReference() {
 function openPokePanel() {
   document.getElementById('pokeNumCardsInput').value = pokeCfg.numCards;
   document.getElementById('dexUrlInput').value = pokeCfg.dexUrl;
-  renderBosses();
   renderReference();
   renderBattlePreview();
   document.getElementById('pokeOverlay').classList.remove('hidden');

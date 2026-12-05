@@ -6,6 +6,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="pokemon-data.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="pokemon-online.js"></script>
 <style>
   :root {
     --cream: #FFFBF2;
@@ -325,7 +329,8 @@
     <h2 style="margin-top:0; color:#C0262D;">Pokémon</h2>
     <div class="poke-tabs">
       <button data-tab="batalla" class="on">Batalla</button>
-      <button data-tab="jefe">Jefe</button>
+      <button data-tab="jefe">Raid</button>
+      <button data-tab="tabla">Tabla</button>
       <button data-tab="ref">Referencia</button>
       <button data-tab="extras">Pokéflauta</button>
       <button data-tab="ajustes">Ajustes</button>
@@ -341,11 +346,18 @@
     </div>
 
     <div class="poke-tab hidden" id="tab-jefe">
-      <div class="note">Entre rondas: aparece un líder de gimnasio. Solo los cartones con ventaja de tipo contra su Pokémon pueden atacarlo, y se sortea un premio entre ellos. Mewtwo no tiene debilidad, así que entran todos.</div>
-      <span class="field-label" style="margin-top:10px;">Excluir cartones (opcional, por ejemplo los que ya ganaron)</span>
-      <input type="text" id="bossExcludeInput" placeholder="Ej: 5, 17">
-      <div class="boss-grid" id="bossGrid"></div>
-      <div id="bossResult" class="poke-result"></div>
+      <div class="note">Elegí un jefe y se abre la sala: en la pantalla sale el QR y la gente se une desde su Pokédex eligiendo con qué Pokémon pelear. A los 30 segundos empieza la pelea: todos tocan el teléfono hasta bajarle la vida. El último golpe gana el premio y todos los que pegaron lo capturan. Si no lo bajan en 60 segundos, huye.</div>
+      <div id="raidStatus" style="font-size:14px; font-weight:bold; margin:10px 0;"></div>
+      <div class="boss-grid" id="raidBossGrid"></div>
+      <button id="raidStartNow">Empezar la pelea ya</button>
+      <button id="raidClose" style="background:#eee;">Cerrar el raid (quitarlo de la pantalla)</button>
+    </div>
+
+    <div class="poke-tab hidden" id="tab-tabla">
+      <div class="note">Puntos de cada Pokédex más los extras en línea: devolver Pokébolas del Team Rocket, ganar duelos y dar el último golpe en los raids.</div>
+      <div id="tablaList" style="margin:10px 0;"></div>
+      <button id="tablaShowBtn">Mostrar la tabla en la pantalla</button>
+      <button id="tablaHideBtn" style="background:#eee;">Quitar la tabla de la pantalla</button>
     </div>
 
     <div class="poke-tab hidden" id="tab-ref">
@@ -371,6 +383,7 @@
       <input type="text" id="dexUrlInput">
       <div class="note">Tiene que ser la dirección de GitHub Pages donde esté publicado este branch. Si cambiás esta URL, hay que volver a imprimir cartones y sueltos.</div>
       <button id="pokeSaveBtn" style="margin-top:10px;">Guardar ajustes</button>
+      <button id="onlineResetBtn" style="margin-top:16px; background:#eee;">Borrar todo lo online (empezar evento nuevo)</button>
     </div>
 
     <button id="pokeScreenBackBtn" style="background:#eee;">Volver la pantalla al bingo</button>
@@ -1414,5 +1427,6 @@ document.getElementById('generateCardsBtn').onclick = async () => {
 };
 </script>
 <script src="pokemon-control.js"></script>
+<script src="control-online.js"></script>
 </body>
 </html>
