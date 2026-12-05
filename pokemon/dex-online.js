@@ -96,7 +96,7 @@
   function myMons() {
     // Captured, not stolen. Used as attackers in raids and duels.
     return POKEMON.filter(p => state.caught[p.code] && !state.caught[p.code].stolen)
-      .map(p => ({ code: p.code, id: p.id, name: p.name, type: p.type, shiny: !!state.caught[p.code].shiny }));
+      .map(p => ({ code: p.code, id: p.id, name: p.name, type: p.type, dtype: p.duelType || p.type, shiny: !!state.caught[p.code].shiny }));
   }
   const spriteOf = m => m.shiny ? pokeShinySprite(m.id) : pokeSprite(m.id);
 
@@ -443,12 +443,17 @@
   }
 
   const other = s => s === 'a' ? 'b' : 'a';
-  function roundWinner(ma, mb) {
-    if (typeBeats(ma.type, mb.type)) return 'a';
-    if (typeBeats(mb.type, ma.type)) return 'b';
-    return null;
+  // Round resolution: type advantage first, then strength (legendary > evolution > basic), then a coin flip
+  // seeded by the duel and round so both phones get the same result.
+  const power = m => m.rare ? 3 : m.evo ? 2 : 1;
+  function coin(seed) { let h = 2166136261; for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) % 2 === 0; }
+  function roundWinner(ma, mb, seed) {
+    if (typeBeats(ma.type, mb.type)) return { w: 'a', why: 'tipo' };
+    if (typeBeats(mb.type, ma.type)) return { w: 'b', why: 'tipo' };
+    if (power(ma) !== power(mb)) return { w: power(ma) > power(mb) ? 'a' : 'b', why: 'fuerza' };
+    return { w: coin(seed) ? 'a' : 'b', why: 'suerte' };
   }
-  const monByCode = code => { const p = pokeByKey(code); return p ? { code, id: p.id, name: p.name, type: p.type } : null; };
+  const monByCode = code => { const p = pokeByKey(code); return p ? { code, id: p.id, name: p.name, type: p.duelType || p.type, rare: !!p.rare, evo: p.where === 'evo' } : null; };
 
   function renderDuel() {
     const v = $('duelView');
@@ -466,9 +471,9 @@
       const myTeam = duel['team' + duelSide.toUpperCase()], rivalTeam = duel['team' + other(duelSide).toUpperCase()];
       if (duel.status === 'picking' && !myTeam) {
         const mons = myMons();
-        html += '<h2>Elegí 3 Pokémon</h2><div class="sub">Contra ' + esc(rival ? rival.name : '...') + '. Fuego le gana a Planta, Planta a Agua y Agua a Fuego. Vas a pelear 1 contra 1, gana el que se lleve 2 de 3 rondas.</div>' +
+        html += '<h2>Elegí 3 Pokémon</h2><div class="sub">Contra ' + esc(rival ? rival.name : '...') + '. Fuego le gana a Planta y Hielo, Planta a Agua, Agua a Fuego, Eléctrico a Agua y Hielo a Planta. Si ningún tipo tiene ventaja gana el más fuerte (legendario, luego evolución). Peleás 1 contra 1, gana quien se lleve 2 de 3 rondas.</div>' +
           '<div class="pick-grid">' + mons.map((m, i) => '<div class="pick' + (duelPick.includes(m.code) ? ' sel' : '') + '" data-code="' + m.code + '"><img src="' + spriteOf(m) + '">' + esc(m.name) +
-          '<div class="eff">' + POKE_TYPES[m.type].name + '</div></div>').join('') + '</div>' +
+          '<div class="eff">' + POKE_TYPES[m.dtype].name + '</div></div>').join('') + '</div>' +
           '<button class="big" id="teamOk"' + (duelPick.length === 3 ? '' : ' disabled') + '>Listo (' + duelPick.length + ' de 3)</button>';
         v.innerHTML = html;
         v.querySelectorAll('.pick').forEach(el => el.onclick = () => {
@@ -492,7 +497,8 @@
           const rd = rounds[r];
           if (!rd || !rd.a || !rd.b) break;
           const ma = monByCode(rd.a), mb = monByCode(rd.b);
-          results.push({ ma, mb, w: roundWinner(ma, mb) });
+          const rw = roundWinner(ma, mb, duelId + '_' + duel.t + '_' + r);
+          results.push({ ma, mb, w: rw.w, why: rw.why });
         }
         const myWins = results.filter(x => x.w === duelSide).length, rivalWins = results.filter(x => x.w === other(duelSide)).length;
         const finished = results.length === 3 || myWins >= 2 || rivalWins >= 2;
@@ -505,7 +511,10 @@
           const last = results[results.length - 1];
           const mine = duelSide === 'a' ? last.ma : last.mb, theirs = duelSide === 'a' ? last.mb : last.ma;
           html += '<div class="vs-row"><div class="side"><img src="' + pokeSprite(mine.id) + '"><div>' + esc(mine.name) + '</div></div><b>VS</b><div class="side"><img src="' + pokeSprite(theirs.id) + '"><div>' + esc(theirs.name) + '</div></div></div>' +
-            '<div class="sub">Ronda ' + results.length + ': ' + (last.w === duelSide ? '¡la ganaste!' : last.w ? 'la ganó ' + esc(rival.name) : 'empate') + '</div>';
+            '<div class="sub">Ronda ' + results.length + ': ' + (last.w === duelSide ? '¡la ganaste' : 'la ganó ' + esc(rival.name)) +
+            (last.why === 'tipo' ? ', ' + POKE_TYPES[(last.w === 'a' ? last.ma : last.mb).type].name + ' le gana a ' + POKE_TYPES[(last.w === 'a' ? last.mb : last.ma).type].name
+              : last.why === 'fuerza' ? ', ' + esc((last.w === 'a' ? last.ma : last.mb).name) + ' es más fuerte' : ', ¡por pura suerte!') +
+            (last.w === duelSide ? '!' : '') + '</div>';
         }
         if (finished) {
           const iWin = myWins > rivalWins, draw = myWins === rivalWins;

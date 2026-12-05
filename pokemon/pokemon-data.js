@@ -2,12 +2,14 @@
 // Three teams with the classic triangle: fuego > planta > agua > fuego.
 
 const POKE_TYPES = {
-  fuego:      { name: 'Fuego',      color: '#EE8130', dark: '#9C4A0E', strong: ['planta'] },
+  fuego:      { name: 'Fuego',      color: '#EE8130', dark: '#9C4A0E', strong: ['planta', 'hielo'] },
   agua:       { name: 'Agua',       color: '#6390F0', dark: '#2A4FA0', strong: ['fuego'] },
   planta:     { name: 'Planta',     color: '#7AC74C', dark: '#3F7A1E', strong: ['agua'] },
   // Eevee and Jolteon only (no team uses these types).
   normal:     { name: 'Normal',     color: '#C6C6A7', dark: '#6D6D4E', strong: [] },
   electrico:  { name: 'Eléctrico',  color: '#F7D02C', dark: '#8F7600', strong: ['agua'] },
+  // Articuno's duel type.
+  hielo:      { name: 'Hielo',      color: '#96D9D6', dark: '#3E8A87', strong: ['planta'] },
   // Pokédex groups that are not battle types.
   eevee:      { name: 'Eevee',      color: '#C8A27A', dark: '#6B4F2E', strong: [] },
   legendario: { name: 'Legendario', color: '#E8B923', dark: '#7A5A00', strong: [] }
@@ -47,9 +49,9 @@ const POKEMON = [
   { id: 90,  name: 'Shellder',   type: 'agua',   where: 'suelto', code: 'wbg5f' },
   { id: 98,  name: 'Krabby',     type: 'agua',   where: 'suelto', code: 'mduq8' },
   { id: 131, name: 'Lapras',     type: 'agua',   where: 'suelto', code: 'v77m2' },
-  { id: 144, name: 'Articuno',   type: 'legendario', where: 'suelto', code: 'hhyuy', rare: true },
-  { id: 145, name: 'Zapdos',     type: 'legendario', where: 'suelto', code: '2fvbe', rare: true },
-  { id: 146, name: 'Moltres',    type: 'legendario', where: 'suelto', code: '5kcr2', rare: true },
+  { id: 144, name: 'Articuno',   type: 'legendario', where: 'suelto', code: 'hhyuy', rare: true, duelType: 'hielo' },
+  { id: 145, name: 'Zapdos',     type: 'legendario', where: 'suelto', code: '2fvbe', rare: true, duelType: 'electrico' },
+  { id: 146, name: 'Moltres',    type: 'legendario', where: 'suelto', code: '5kcr2', rare: true, duelType: 'fuego' },
   // ---- Evolutions: no QR, only by re-capturing or with an evolution stone ----
   { id: 5,   name: 'Charmeleon', type: 'fuego',  where: 'evo', code: 'e5' },
   { id: 6,   name: 'Charizard',  type: 'fuego',  where: 'evo', code: 'e6' },
