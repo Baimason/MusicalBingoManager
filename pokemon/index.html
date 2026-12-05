@@ -233,6 +233,10 @@
       <div><button id="readPlaylistBtn" type="button" style="margin-bottom:0;">Llenar lista desde la playlist</button></div>
     </div>
     <label style="display:flex; gap:8px; align-items:center; font-size:13px; font-weight:bold; margin-top:8px;">
+      <input type="checkbox" id="randomPickInput" checked style="width:auto; margin:0;">
+      Elegir las canciones al azar entre toda la playlist (si no, toma las primeras en orden)
+    </label>
+    <label style="display:flex; gap:8px; align-items:center; font-size:13px; font-weight:bold; margin-top:6px;">
       <input type="checkbox" id="verifyEmbedInput" checked style="width:auto; margin:0;">
       Saltar los videos que YouTube no deja reproducir acá (más lento, unos 2 segundos por canción)
     </label>
@@ -732,14 +736,27 @@ document.getElementById('readPlaylistBtn').onclick = async () => {
     return;
   }
 
-  const songs = [], skipped = [], unknown = [];
+  const songs = [], skipped = [], unknown = [], repeated = [];
   let failedMeta = 0;
-  for (let i = 0; i < allIds.length && songs.length < size; i++) {
+  // Order in which playlist positions are tried: shuffled (random pick from the whole playlist) or in order.
+  const order = allIds.map((_, k) => k);
+  if (document.getElementById('randomPickInput').checked) {
+    for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+  }
+  const seenIds = new Set(), seenNames = new Set();
+  const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  for (let step = 0; step < order.length && songs.length < size; step++) {
+    const i = order[step];
     const id = allIds[i];
-    prog.textContent = 'Revisando video ' + (i + 1) + ' de ' + allIds.length + ': ' + songs.length + ' de ' + size + ' canciones listas' + (skipped.length ? ', ' + skipped.length + ' saltadas' : '') + '...';
+    prog.textContent = 'Revisando video ' + (step + 1) + ' de ' + allIds.length + ': ' + songs.length + ' de ' + size + ' canciones listas' + (skipped.length ? ', ' + skipped.length + ' saltadas' : '') + '...';
+    if (seenIds.has(id)) continue; // the same video twice in the playlist
+    seenIds.add(id);
     const meta = await fetchVideoMeta(id);
     const song = meta ? metaToSong(meta) : { a: '???', t: 'Revisar video ' + id };
     const label = song.a + ' - ' + song.t;
+    const key = norm(label);
+    if (meta && seenNames.has(key)) { repeated.push(label); continue; } // same song uploaded twice
+    seenNames.add(key);
     if (verify) {
       const status = await checkPlayable(id);
       if (status === 'blocked' || status === 'unavailable') {
@@ -753,9 +770,11 @@ document.getElementById('readPlaylistBtn').onclick = async () => {
     songs.push(song);
   }
 
+  songs.sort((x, y) => x.i - y.i); // keep playlist order inside the chosen set
   lastReadSongs = songs;
   document.getElementById('songListInput').value = songs.map(s => s.a + ' - ' + s.t).join('\n');
-  let msg = 'Listo: ' + songs.length + ' canciones.';
+  let msg = 'Listo: ' + songs.length + ' canciones, elegidas ' + (document.getElementById('randomPickInput').checked ? 'al azar' : 'en orden') + ' entre las ' + allIds.length + ' que se leyeron de la playlist' + (allIds.length >= 200 ? ' (YouTube solo deja leer las primeras 200 de una playlist)' : '') + '.';
+  if (repeated.length) msg += ' Se quitaron ' + repeated.length + ' repetidas: ' + repeated.join('; ') + '.';
   if (songs.length < size) msg += ' No alcanzaron para ' + size + ', la playlist no tiene más canciones que se puedan usar.';
   if (skipped.length) msg += ' Se saltaron ' + skipped.length + ': ' + skipped.join('; ') + '.';
   if (unknown.length) msg += ' No se pudo confirmar ' + unknown.length + ' (tardaron mucho), quedaron en la lista: ' + unknown.join('; ') + '.';
