@@ -168,7 +168,7 @@
 </div>
 
 <div class="toast hidden" id="toast"></div>
-<script src="dex-online.js?v=1796437860" defer></script>
+<script src="dex-online.js?v=1796438352" defer></script>
 
 <script>
 // ?slot=x keeps a separate Pokédex in the same browser (testing several players in one browser).
@@ -181,7 +181,7 @@ function loadState() {
     if (s && typeof s === 'object') {
       return { name: s.name || '', caught: s.caught || {}, ditto: s.ditto || null, lastTry: s.lastTry || {}, pending: s.pending || null,
         scans: s.scans || {}, eggs: s.eggs || {}, missingno: s.missingno || null, boostUntil: s.boostUntil || 0, snorlax: s.snorlax || null,
-        raidMons: s.raidMons || {}, seen: s.seen || {}, bag: s.bag || {}, stonesSeen: s.stonesSeen || {} };
+        raidMons: s.raidMons || {}, seen: s.seen || {}, bag: s.bag || {}, stonesSeen: s.stonesSeen || {}, eeveeReady: s.eeveeReady };
     }
   } catch (e) {}
   return emptyState('');
@@ -403,9 +403,18 @@ function evolvePopup(from, to, header) {
 }
 
 // ---------- Evolution stones ----------
+// Eevee is spent when it evolves: you need to re-capture another Eevee for the next stone.
+const EEVEE_ID = 133;
+const eeveeReady = () => state.eeveeReady !== false;
+// True when the only thing missing to use this stone is a fresh Eevee.
+function needsFreshEevee(type) {
+  const ev = pokeById(EEVEE_ID), t = POKE_EVOS[EEVEE_ID].stone[type];
+  return !!(t && owns(ev) && !eeveeReady() && !state.caught[pokeById(t).code]);
+}
+
 function stoneTargets(type) {
   // Your Pokémon that this stone can evolve into something you do not have yet.
-  return POKEMON.filter(p => owns(p) && POKE_EVOS[p.id] && POKE_EVOS[p.id].stone && POKE_EVOS[p.id].stone[type])
+  return POKEMON.filter(p => owns(p) && POKE_EVOS[p.id] && POKE_EVOS[p.id].stone && POKE_EVOS[p.id].stone[type] && (p.id !== EEVEE_ID || eeveeReady()))
     .map(p => ({ from: p, to: pokeById(POKE_EVOS[p.id].stone[type]) }))
     .filter(x => x.to && !state.caught[x.to.code]);
 }
@@ -417,7 +426,7 @@ function openStonePicker(type) {
   box.innerHTML = '<img src="' + stoneSprite(type) + '" style="width:72px;height:72px;image-rendering:pixelated"><h2>' + st.name + '</h2>' +
     (opts.length ? '<p>¿En cuál Pokémon la usás?</p><div class="grid">' + opts.map((o, i) =>
       '<div class="mon" data-i="' + i + '" style="cursor:pointer"><img src="' + pokeSprite(o.from.id) + '"><div class="nm">' + o.from.name + '</div><div class="num">se vuelve ' + o.to.name + '</div></div>').join('') + '</div>'
-      : '<p>Todavía no tenés ningún Pokémon que pueda evolucionar con esta piedra. Queda guardada en tu mochila.</p>') +
+      : '<p>' + (needsFreshEevee(type) ? 'Tu Eevee ya evolucionó. Recapturá otro Eevee para poder usar esta piedra.' : 'Todavía no tenés ningún Pokémon que pueda evolucionar con esta piedra.') + ' Queda guardada en tu mochila.</p>') +
     '<button class="btn-full" id="stoneClose" style="margin-top:12px;background:#eee">' + (opts.length ? 'Guardarla para después' : 'Ok') + '</button>';
   ov.classList.remove('hidden');
   document.getElementById('stoneClose').onclick = () => ov.classList.add('hidden');
@@ -425,6 +434,7 @@ function openStonePicker(type) {
     const o = opts[+el.dataset.i];
     ov.classList.add('hidden');
     state.bag[type] = Math.max(0, (state.bag[type] || 0) - 1);
+    if (o.from.id === EEVEE_ID) state.eeveeReady = false;
     evolvePopup(o.from, o.to, '¡Usaste la ' + st.name + ' en ' + o.from.name + '!');
     saveState(); render();
   });
@@ -498,7 +508,9 @@ function specialCapture(kind, code) {
       saveState(); render();
       if (stoneTargets(stone.type).length) { openStonePicker(stone.type); return; }
       queuePopup({ kind: 'normal', header: '¡Encontraste una piedra evolutiva!', img: stoneSprite(stone.type), title: st.name,
-        text: 'Quedó en tu mochila. Cuando tengas un Pokémon que evolucione con ella, la podés usar' });
+        text: needsFreshEevee(stone.type)
+          ? 'Quedó en tu mochila. Tu Eevee ya evolucionó: recapturá otro Eevee para poder usarla'
+          : 'Quedó en tu mochila. Cuando tengas un Pokémon que evolucione con ella, la podés usar' });
     }
     saveState(); render();
     return;
@@ -648,7 +660,11 @@ function capture(code) {
       state.lastTry[code] = Date.now();
       const gotShiny = !have.shiny && shinyRoll(POKE_ODDS.rerollShiny);
       if (gotShiny) have.shiny = true;
-      if (nx && scans + 1 >= nx.n) {
+      if (p.id === EEVEE_ID && !eeveeReady()) {
+        state.eeveeReady = true;
+        queuePopup({ kind: gotShiny ? 'shiny' : 'normal', header: '¡Otro Eevee se unió a tu equipo!', img: have.shiny ? pokeShinySprite(p.id) : pokeSprite(p.id), title: 'Eevee' + (have.shiny ? ' shiny' : ''),
+          text: 'Ya le podés dar otra piedra evolutiva' + (gotShiny ? ', ¡y es shiny!' : '') });
+      } else if (nx && scans + 1 >= nx.n) {
         state.scans[code] = 0;
         evolvePopup(nx.from, nx.target, '¿Qué? ¡' + nx.from.name + ' está evolucionando!');
       } else {

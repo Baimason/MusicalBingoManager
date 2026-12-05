@@ -24,4 +24,4 @@ Todo se ajusta en `POKE_ODDS` (`pokemon-data.js`).
 Todos los QR son de Pokémon básicos. Las evoluciones solo se consiguen jugando:
 
 1. **Recaptura**: escanear de nuevo el QR de un básico (cada 5 minutos) suma para evolucionar su línea completa. 3 recapturas por etapa; Magikarp necesita 10.
-2. **Piedras evolutivas**: 8 cartoncitos escondidos (Fuego, Agua, Hoja, Trueno). Se guardan en la mochila de la Pokédex y se usan en el Pokémon que elijas. Eevee puede volverse Flareon, Vaporeon o Jolteon según la piedra.
+2. **Piedras evolutivas**: 8 cartoncitos escondidos (Fuego, Agua, Hoja, Trueno). Se guardan en la mochila de la Pokédex y se usan en el Pokémon que elijas. Eevee puede volverse Flareon, Vaporeon o Jolteon según la piedra, pero cada evolución gasta un Eevee: para la siguiente hay que recapturar otro.
