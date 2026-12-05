@@ -54,11 +54,11 @@
   .pk-title.big-end { font-size: 36px; animation: pkpop2 .5s cubic-bezier(.2,1.6,.4,1); }
   @keyframes pkpop2 { 0% { transform: scale(.3); } 100% { transform: scale(1); } }
   .duel-top { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 460px; gap: 6px; margin-top: 34px; }
-  .tchip { display: flex; align-items: center; gap: 6px; background: #2A75BB; border: 3px solid white; border-radius: 14px; padding: 3px 10px 3px 3px; max-width: 42%; }
+  .tchip { display: flex; align-items: center; gap: 6px; background: #2A75BB; border: 3px solid white; border-radius: 14px; padding: 3px 10px 3px 3px; max-width: 40%; min-width: 0; }
   .tchip.right { flex-direction: row-reverse; padding: 3px 3px 3px 10px; background: #C0262D; }
-  .tchip img { width: 44px; height: 44px; image-rendering: pixelated; background: rgba(255,255,255,.85); border-radius: 10px; }
-  .tchip span { font-weight: 900; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .score { font-size: 34px; font-weight: 900; color: #FFCB05; -webkit-text-stroke: 4px #13204A; paint-order: stroke fill; }
+  .tchip img { width: 38px; height: 38px; flex: none; image-rendering: pixelated; background: rgba(255,255,255,.85); border-radius: 10px; }
+  .tchip span { font-weight: 900; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score { flex: none; font-size: 30px; font-weight: 900; color: #FFCB05; -webkit-text-stroke: 4px #13204A; paint-order: stroke fill; }
   .mini-vs { font-size: 26px; font-weight: 900; font-style: italic; color: #FF9A1F; -webkit-text-stroke: 4px #13204A; paint-order: stroke fill; }
   .team-label { margin: 12px 0 4px !important; font-weight: bold; }
   .team-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 460px; }
@@ -97,6 +97,8 @@
   .fx-mon.rival .atk { animation: atkR .35s ease-in 1s both; }
   .fx-mon.mine .atk { animation: atkL .35s ease-in 1s both; }
   .fx-mon.loses img { animation: hurt .5s 1.4s both, faint .6s ease-in 2s forwards; }
+  .fx-mon.loses b { animation: fadeAway .4s 2.3s forwards; }
+  @keyframes fadeAway { to { opacity: 0; } }
   .fx-mon.wins img { animation: cheer .5s 2s 2 both; }
   @keyframes inR { from { transform: translateX(120%); } to { transform: translateX(0); } }
   @keyframes inL { from { transform: translateX(-120%); } to { transform: translateX(0); } }
