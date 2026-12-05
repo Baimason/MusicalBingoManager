@@ -67,6 +67,8 @@
   .team-row .tm img { width: 100%; max-width: 74px; aspect-ratio: 1; height: auto; object-fit: contain; display: block; margin: 0 auto; }
   .team-row .tm.used { opacity: .25; filter: grayscale(1); }
   .team-row .ty { display: block; font-size: 9px; font-weight: bold; color: #13204A; border-radius: 6px; padding: 1px 0; }
+  #teamView { z-index: 35; }
+  .saved-note { background: #FFCB05; color: #13204A; font-weight: 900; border-radius: 12px; padding: 8px 12px; margin: 4px 0 8px; text-align: center; max-width: 460px; }
   .type-help { font-size: 12px; background: rgba(255,255,255,.1); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; max-width: 460px; text-align: center; color: #E6ECFA; line-height: 1.4; }
   .vs-row .side.lost img { filter: grayscale(1) brightness(.7); }
   .round-res { font-size: 20px; font-weight: 900; text-align: center; margin-bottom: 4px; }
@@ -157,7 +159,8 @@
   document.body.insertAdjacentHTML('beforeend', `
     <div class="fullview hidden" id="raidView"></div>
     <div class="fullview hidden" id="duelView"></div>
-    <div class="fullview hidden" id="lostView"></div>`);
+    <div class="fullview hidden" id="lostView"></div>
+    <div class="fullview hidden" id="teamView"></div>`);
 
   function drawQRTo(canvas, text) {
     const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
@@ -174,6 +177,37 @@
       .map(p => ({ code: p.code, id: p.id, name: p.name, type: p.type, dtype: p.duelType || p.type, shiny: !!state.caught[p.code].shiny }));
   }
   const spriteOf = m => m.shiny ? pokeShinySprite(m.id) : pokeSprite(m.id);
+  // Saved duel team: preselected in every duel and editable from the trainer card.
+  const TYPE_SORT = ['fuego', 'agua', 'planta', 'electrico', 'hielo', 'normal'];
+  function savedTeam() { const own = myMons().map(m => m.code); return (state.team || []).filter(c => own.includes(c)).slice(0, 6); }
+  // Chosen ones first, then by type and Pokédex number. Computed once per screen so the grid does not jump while picking.
+  function pickOrder(selected) {
+    const ti = t => { const i = TYPE_SORT.indexOf(t); return i < 0 ? 99 : i; };
+    return myMons().sort((a, b) => (selected.includes(b.code) - selected.includes(a.code)) || (ti(a.dtype) - ti(b.dtype)) || (a.id - b.id)).map(m => m.code);
+  }
+  function pickGridHtml(order, selected) {
+    const byCode = Object.fromEntries(myMons().map(m => [m.code, m]));
+    return '<div class="pick-grid">' + order.filter(c => byCode[c]).map(c => { const m = byCode[c];
+      return '<div class="pick' + (selected.includes(c) ? ' sel' : '') + '" data-code="' + c + '"><img src="' + spriteOf(m) + '">' + esc(m.name) +
+        '<div class="eff" style="color:' + POKE_TYPES[m.dtype].dark + '">' + POKE_TYPES[m.dtype].name + '</div></div>'; }).join('') + '</div>';
+  }
+  let teamEdit = null, teamEditOrder = null;
+  window.openTeamEditor = () => { teamEdit = savedTeam(); teamEditOrder = pickOrder(teamEdit); renderTeamEditor(); };
+  function renderTeamEditor() {
+    const v = $('teamView'), max = Math.min(6, myMons().length);
+    v.innerHTML = '<button class="close" id="teamClose">Cancelar</button><h2 class="pk-title">Mi equipo de duelo</h2>' +
+      '<div class="sub">Elegí hasta 6. Va a venir marcado en cada duelo y lo podés cambiar ahí mismo antes de pelear.</div>' +
+      (max ? pickGridHtml(teamEditOrder, teamEdit) + '<button class="big" id="teamSave">Guardar (' + teamEdit.length + ' de ' + max + ')</button>'
+        : '<div class="sub">Todavía no tenés Pokémon. ¡Salí a capturar!</div>');
+    v.classList.remove('hidden');
+    $('teamClose').onclick = () => v.classList.add('hidden');
+    v.querySelectorAll('.pick').forEach(el => el.onclick = () => {
+      const c = el.dataset.code;
+      if (teamEdit.includes(c)) teamEdit = teamEdit.filter(x => x !== c); else if (teamEdit.length < max) teamEdit.push(c);
+      renderTeamEditor();
+    });
+    if ($('teamSave')) $('teamSave').onclick = () => { state.team = teamEdit.slice(); saveState(); v.classList.add('hidden'); if (typeof showHostView === 'function' && !$('hostView').classList.contains('hidden')) showHostView(); toast('Equipo guardado'); };
+  }
 
   // ---------- Leaderboard sync ----------
   let syncTimer = null;
@@ -451,7 +485,7 @@
   }
 
   // ---------- Duels ----------
-  let duel = null, duelId = null, duelSide = null, duelPick = [];
+  let duel = null, duelId = null, duelSide = null, duelPick = [], duelOrder = null, duelPrefilled = false;
 
   function needThree() {
     if (myMons().length >= 3) return true;
@@ -507,7 +541,7 @@
 
   function openDuel(id, side) {
     if (duelId) Online.ref('duels/' + duelId).off();
-    duelId = id; duelSide = side; duelPick = []; fxRounds = -1; fxIntro = false; fxEnd = false;
+    duelId = id; duelSide = side; duelPick = savedTeam(); duelPrefilled = duelPick.length > 0; duelOrder = pickOrder(duelPick); fxRounds = -1; fxIntro = false; fxEnd = false;
     Online.ref('duels/' + id).on('value', s => { duel = s.val(); renderDuel(); });
   }
 
@@ -606,10 +640,9 @@
     if (duel.status === 'picking' && !myTeam) {
       const mons = myMons(), max = Math.min(TEAM_MAX, mons.length);
       html += '<div class="duel-top">' + trainerChip(me) + '<div class="mini-vs">VS</div>' + trainerChip(rival, true) + '</div>' +
-        '<h2 class="pk-title">Armá tu equipo</h2><div class="sub">Elegí hasta ' + max + ' Pokémon. Tu rival va a ver tu equipo y vos el suyo, y después pelean 3 rondas de 1 contra 1, eligiendo cada ronda a quién mandar. Gana quien se lleve 2.</div>' +
+        '<h2 class="pk-title">Armá tu equipo</h2>' + (duelPrefilled ? '<div class="saved-note">Ya marqué tu equipo guardado. Tocá Listo o cambiá los que quieras.</div>' : '') + '<div class="sub">Elegí hasta ' + max + ' Pokémon. Tu rival va a ver tu equipo y vos el suyo, y después pelean 3 rondas de 1 contra 1, eligiendo cada ronda a quién mandar. Gana quien se lleve 2.</div>' +
         '<div class="type-help">Fuego vence a Planta y Hielo · Agua vence a Fuego · Planta vence a Agua · Eléctrico vence a Agua · Hielo vence a Planta. Sin ventaja de tipo gana el más fuerte: legendario, luego evolución.</div>' +
-        '<div class="pick-grid">' + mons.map(m => '<div class="pick' + (duelPick.includes(m.code) ? ' sel' : '') + '" data-code="' + m.code + '"><img src="' + spriteOf(m) + '">' + esc(m.name) +
-          '<div class="eff" style="color:' + POKE_TYPES[m.dtype].dark + '">' + POKE_TYPES[m.dtype].name + '</div></div>').join('') + '</div>' +
+        pickGridHtml(duelOrder, duelPick) +
         '<button class="big" id="teamOk"' + (duelPick.length >= Math.min(3, max) ? '' : ' disabled') + '>Listo (' + duelPick.length + ' de ' + max + ')</button>';
       v.innerHTML = html;
       v.querySelectorAll('.pick').forEach(el => el.onclick = () => {
@@ -620,6 +653,7 @@
       });
       $('teamOk').onclick = async () => {
         const own = myMons();
+        state.team = duelPick.slice(); saveState();
         await Online.ref('duels/' + duelId + '/team' + duelSide.toUpperCase()).set(duelPick.map(c => c + (own.find(m => m.code === c).shiny ? '*' : '')));
       };
       $('duelClose').onclick = closeDuel;

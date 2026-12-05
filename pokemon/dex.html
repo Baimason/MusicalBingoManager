@@ -98,6 +98,9 @@
   .tc-box .n { font-size: 14px; font-weight: bold; }
   .tc-box img { width: 72px; height: 72px; display: block; margin: 2px auto; }
   .tc-box .none { font-size: 13px; color: #8a7a5c; padding: 18px 0; }
+  .tc-team { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; margin: 4px 0; }
+  .tc-team img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+  .tc-btn { margin-top: 4px; font-size: 14px; padding: 6px 14px; }
   .tc-extra { margin-top: 12px; font-size: 14px; line-height: 1.5; text-align: center; }
   .tc-time { margin-top: 8px; font-size: 12px; opacity: .7; text-align: center; }
 
@@ -194,7 +197,7 @@
 </div>
 
 <div class="toast hidden" id="toast"></div>
-<script src="dex-online.js?v=1796442984" defer></script>
+<script src="dex-online.js?v=1796485474" defer></script>
 
 <script>
 // ?slot=x keeps a separate Pokédex in the same browser (testing several players in one browser).
@@ -207,7 +210,7 @@ function loadState() {
     if (s && typeof s === 'object') {
       return { name: s.name || '', caught: s.caught || {}, ditto: s.ditto || null, lastTry: s.lastTry || {}, pending: s.pending || null,
         scans: s.scans || {}, eggs: s.eggs || {}, missingno: s.missingno || null, boostUntil: s.boostUntil || 0, snorlax: s.snorlax || null,
-        raidMons: s.raidMons || {}, seen: s.seen || {}, bag: s.bag || {}, stonesSeen: s.stonesSeen || {}, eeveeReady: s.eeveeReady, avatar: s.avatar || '',
+        raidMons: s.raidMons || {}, seen: s.seen || {}, bag: s.bag || {}, stonesSeen: s.stonesSeen || {}, eeveeReady: s.eeveeReady, avatar: s.avatar || '', team: s.team || [],
         stats: Object.assign(emptyStats(), s.stats || {}) };
     }
   } catch (e) {}
@@ -826,7 +829,13 @@ function showHostView() {
   html += '<div class="tc-box"><div class="k">Duelos</div><div class="v">' + st.duelW + (st.duelW === 1 ? ' ganado' : ' ganados') + '</div><div class="n">' + (duels ? st.duelL + (st.duelL === 1 ? ' perdido, ' : ' perdidos, ') + st.duelD + (st.duelD === 1 ? ' empate' : ' empates') : 'Ninguno todavía') + '</div></div>';
   html += '<div class="tc-box"><div class="k">Raids</div><div class="v">' + st.raids + '</div><div class="n">' + (st.lastHits ? st.lastHits + ' golpe' + (st.lastHits > 1 ? 's' : '') + ' final' + (st.lastHits > 1 ? 'es' : '') : 'peleadas') + '</div></div>';
   if (rocket) html += '<div class="tc-box wide"><div class="k">Buenas acciones</div><div class="n">Devolviste ' + Math.round(rocket / ONLINE_POINTS.rocketReturn) + ' Pokébola' + (rocket / ONLINE_POINTS.rocketReturn > 1 ? 's' : '') + ' robada' + (rocket / ONLINE_POINTS.rocketReturn > 1 ? 's' : '') + ' por el Team Rocket</div></div>';
+  const team = (state.team || []).filter(c => state.caught[c] && !state.caught[c].stolen && pokeByKey(c)).slice(0, 6);
+  html += '<div class="tc-box wide"><div class="k">Mi equipo de duelo</div>' + (team.length
+    ? '<div class="tc-team">' + team.map(c => { const p = pokeByKey(c); return '<img src="' + (state.caught[c].shiny ? pokeShinySprite(p.id) : pokeSprite(p.id)) + '" alt="">'; }).join('') + '</div>'
+    : '<div class="n" style="margin:6px 0">Sin armar todavía</div>') +
+    (window.openTeamEditor ? '<button class="tc-btn" id="tcTeamEdit">' + (team.length ? 'Cambiar equipo' : 'Armar mi equipo') + '</button>' : '') + '</div>';
   document.getElementById('tcGrid').innerHTML = html;
+  if (document.getElementById('tcTeamEdit')) document.getElementById('tcTeamEdit').onclick = () => window.openTeamEditor();
   const lines = [];
   const legends = POKEMON.filter(p => p.rare && state.caught[p.code]).map(p => p.name);
   if (legends.length) lines.push('Legendarios: ' + legends.join(', '));
