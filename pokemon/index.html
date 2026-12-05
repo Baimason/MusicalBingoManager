@@ -282,6 +282,7 @@
       <div><button id="useBuiltinTemplateBtn" type="button" data-src="plantilla-pokemon.png" style="background:#eee; font-size:13px; padding:8px;">O usar la plantilla incluida: Cielo</button></div>
       <div><button id="useRetroTemplateBtn" type="button" data-src="plantilla-retro.png" style="background:#eee; font-size:13px; padding:8px;">O usar la plantilla incluida: Retro</button></div>
     </div>
+    <button id="usePixelTemplateBtn" type="button" data-src="plantilla-pixel.png" style="background:#eee; font-size:13px; padding:8px; margin-top:4px;">O usar la plantilla incluida: Pixel</button>
     <div id="templatePreviewWrap"></div>
 
     <div id="stickersBlock">
@@ -1231,7 +1232,7 @@ function useBuiltinTemplate(src) {
   img.onerror = () => alert('No se pudo cargar la plantilla incluida.');
   img.src = src + '?v=2';
 }
-['useBuiltinTemplateBtn', 'useRetroTemplateBtn'].forEach(id => {
+['useBuiltinTemplateBtn', 'useRetroTemplateBtn', 'usePixelTemplateBtn'].forEach(id => {
   const b = document.getElementById(id);
   b.onclick = () => useBuiltinTemplate(b.dataset.src);
 });
