@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#C0262D">
 <title>Pokédex del Bingo</title>
-<script src="pokemon-data.js?v=1796487335"></script>
+<script src="pokemon-data.js?v=1796495893"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -400,6 +400,8 @@ function register(p, shiny) {
 const owns = p => !!(p && state.caught[p.code] && !state.caught[p.code].stolen);
 
 // Next re-capture evolution of a basic's line: walks forward through what you already own.
+// Next step of a re-capture line. When the whole line is caught but the scanned Pokémon is shiny,
+// re-captures "train" the next stage into its shiny form, a bit faster than a normal evolution.
 function nextRecapEvo(base) {
   let cur = base;
   for (let guard = 0; guard < 5; guard++) {
@@ -407,7 +409,11 @@ function nextRecapEvo(base) {
     if (!e || !e.recap) return null;
     const t = pokeById(e.recap);
     if (!t) return null;
-    if (!state.caught[t.code]) return { from: cur, target: t, n: e.n || POKE_ODDS.evolveScans };
+    const n = e.n || POKE_ODDS.evolveScans;
+    const have = state.caught[t.code];
+    if (!have) return { from: cur, target: t, n };
+    const curShiny = !!(state.caught[cur.code] && state.caught[cur.code].shiny);
+    if (curShiny && !have.shiny) return { from: cur, target: t, n: Math.max(1, Math.round(n * POKE_ODDS.shinyTrainFactor)), shiny: true };
     cur = t;
   }
   return null;
@@ -712,7 +718,7 @@ function capture(code) {
     const waitMs = cooldownMin * 60000 - (Date.now() - last);
     const nx = nextRecapEvo(p);
     const scans = state.scans[code] || 0;
-    const evoLine = nx ? ' Recapturas para evolucionar en ' + nx.target.name + ': ' : '';
+    const evoLine = nx ? (nx.shiny ? ' Entrenamiento para que ' + nx.target.name + ' sea shiny: ' : ' Recapturas para evolucionar en ' + nx.target.name + ': ') : '';
     const sprite = have.shiny ? pokeShinySprite(p.id) : pokeSprite(p.id);
     if (waitMs > 0) {
       const min = Math.ceil(waitMs / 60000);
@@ -729,7 +735,7 @@ function capture(code) {
           text: 'Ya le podés dar otra piedra evolutiva' + (gotShiny ? ', ¡y es shiny!' : '') });
       } else if (nx && scans + 1 >= nx.n) {
         state.scans[code] = 0;
-        evolvePopup(nx.from, nx.target, '¿Qué? ¡' + nx.from.name + ' está evolucionando!');
+        evolvePopup(nx.from, nx.target, nx.shiny ? '¡Tu ' + nx.from.name + ' shiny terminó su entrenamiento!' : '¿Qué? ¡' + nx.from.name + ' está evolucionando!');
       } else {
         if (nx) state.scans[code] = scans + 1;
         if (gotShiny) {
