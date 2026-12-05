@@ -67,6 +67,11 @@ Online._connect = async function () {
   Online.uid = cred.user.uid;
   Online.db = firebase.database();
   Online.db.ref('.info/serverTimeOffset').on('value', s => { Online.offset = s.val() || 0; });
+  // If the session is ever dropped (for example another tab of this browser changed the stored login), sign in again.
+  firebase.auth().onAuthStateChanged(u => {
+    if (u) { Online.uid = u.uid; return; }
+    firebase.auth().signInAnonymously().catch(e => console.warn('Re-login failed:', e));
+  });
   Online.available = true;
   return true;
 };

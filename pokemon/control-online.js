@@ -75,7 +75,8 @@
   }
 
   function tick() {
-    if (!Online.available || !raid) return;
+    if (!Online.available) return;
+    if (!raid) { renderRaidPanel(); return; }
     if (raid.status === 'active' && Online.now() >= raid.endAt && !winnerSet) {
       winnerSet = true;
       Online.ref('raid').update({ status: 'escaped' });
