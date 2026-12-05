@@ -278,7 +278,10 @@
 
     <span class="field-label">Plantilla del cartón (PNG, un solo cartón, sin texto en las celdas)</span>
     <input type="file" id="templateInput" accept="image/png">
-    <button id="useBuiltinTemplateBtn" type="button" style="background:#eee; font-size:13px; padding:8px; margin-top:4px;">O usar la plantilla Pokémon incluida</button>
+    <div class="row2" style="margin-top:4px;">
+      <div><button id="useBuiltinTemplateBtn" type="button" data-src="plantilla-pokemon.png" style="background:#eee; font-size:13px; padding:8px;">O usar la plantilla incluida: Cielo</button></div>
+      <div><button id="useRetroTemplateBtn" type="button" data-src="plantilla-retro.png" style="background:#eee; font-size:13px; padding:8px;">O usar la plantilla incluida: Retro</button></div>
+    </div>
     <div id="templatePreviewWrap"></div>
 
     <div id="stickersBlock">
@@ -1218,7 +1221,7 @@ document.getElementById('templateInput').onchange = async (e) => {
   setTemplate(await loadImageFile(file));
 };
 
-document.getElementById('useBuiltinTemplateBtn').onclick = () => {
+function useBuiltinTemplate(src) {
   const img = new Image();
   img.onload = () => {
     setTemplate(img);
@@ -1226,8 +1229,12 @@ document.getElementById('useBuiltinTemplateBtn').onclick = () => {
     document.getElementById('gy0').value = 330;
   };
   img.onerror = () => alert('No se pudo cargar la plantilla incluida.');
-  img.src = 'plantilla-pokemon.png?v=1';
-};
+  img.src = src + '?v=2';
+}
+['useBuiltinTemplateBtn', 'useRetroTemplateBtn'].forEach(id => {
+  const b = document.getElementById(id);
+  b.onclick = () => useBuiltinTemplate(b.dataset.src);
+});
 
 // In Pokémon mode the center image is the card's Pokémon, so the center images field is hidden.
 function syncStickersBlock() {
