@@ -294,7 +294,7 @@
     <div class="row2">
       <div><span class="field-label">Cantidad de cartones</span><input type="number" id="numCardsInput" value="20" min="1" max="500"></div>
       <div><span class="field-label">Por hoja</span>
-        <select id="perPageInput"><option value="4">4</option><option value="1">1</option><option value="2">2</option></select>
+        <select id="perPageInput"><option value="4">4</option><option value="2">2 (hoja horizontal, cartones más grandes)</option><option value="1">1 (cartón del tamaño de la hoja)</option></select>
       </div>
     </div>
 
@@ -1436,18 +1436,24 @@ document.getElementById('generateCardsBtn').onclick = async () => {
   const cardH_in = templateImg.naturalHeight / 300;
 
   const { jsPDF } = window.jspdf;
-  const pdf = new jsPDF({ unit: 'in', format: 'letter' });
-  const pageW = 8.5, pageH = 11;
+  // 2 per page goes landscape with the cards side by side; 1 and 2 per page scale the card up to fill the sheet.
+  const landscape = perPage === 2;
+  const pdf = new jsPDF({ unit: 'in', format: 'letter', orientation: landscape ? 'landscape' : 'portrait' });
+  const pageW = landscape ? 11 : 8.5, pageH = landscape ? 8.5 : 11;
+  const margin = 0.4;
 
-  let positions;
+  let positions, outW = cardW_in, outH = cardH_in;
   if (perPage === 1) {
-    positions = [[(pageW - cardW_in) / 2, (pageH - cardH_in) / 2]];
+    const k = Math.min((pageW - 2 * margin) / cardW_in, (pageH - 2 * margin) / cardH_in);
+    outW = cardW_in * k; outH = cardH_in * k;
+    positions = [[(pageW - outW) / 2, (pageH - outH) / 2]];
   } else if (perPage === 2) {
-    const gap = 0.3;
-    const totalH = cardH_in * 2 + gap;
-    const top = (pageH - totalH) / 2;
-    const left = (pageW - cardW_in) / 2;
-    positions = [[left, top], [left, top + cardH_in + gap]];
+    const gap = 0.4;
+    const k = Math.min((pageW - 2 * margin - gap) / 2 / cardW_in, (pageH - 2 * margin) / cardH_in);
+    outW = cardW_in * k; outH = cardH_in * k;
+    const left = (pageW - (outW * 2 + gap)) / 2;
+    const top = (pageH - outH) / 2;
+    positions = [[left, top], [left + outW + gap, top]];
   } else {
     const gapX = 0.25, gapY = 0.25;
     const totalW = cardW_in * 2 + gapX, totalH = cardH_in * 2 + gapY;
@@ -1473,7 +1479,7 @@ document.getElementById('generateCardsBtn').onclick = async () => {
     const posIdx = i % perPage;
     if (i > 0 && posIdx === 0) pdf.addPage();
     const [px, py] = positions[posIdx];
-    pdf.addImage(dataUrl, 'JPEG', px, py, cardW_in, cardH_in);
+    pdf.addImage(dataUrl, 'JPEG', px, py, outW, outH);
 
     progress.textContent = 'Generando ' + (i + 1) + ' de ' + numCards + '...';
     if (i % 5 === 0) await new Promise(r => setTimeout(r, 0));
