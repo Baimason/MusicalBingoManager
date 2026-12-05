@@ -61,10 +61,10 @@
   .score { flex: none; font-size: 30px; font-weight: 900; color: #FFCB05; -webkit-text-stroke: 4px #13204A; paint-order: stroke fill; }
   .mini-vs { font-size: 26px; font-weight: 900; font-style: italic; color: #FF9A1F; -webkit-text-stroke: 4px #13204A; paint-order: stroke fill; }
   .team-label { margin: 12px 0 4px !important; font-weight: bold; }
-  .team-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 460px; }
-  .team-row .tm { width: 62px; background: rgba(255,255,255,.14); border-radius: 12px; padding: 3px; text-align: center; transition: opacity .3s; }
+  .team-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 330px; }
+  .team-row .tm { min-width: 0; background: rgba(255,255,255,.14); border-radius: 12px; padding: 3px; text-align: center; transition: opacity .3s; }
   .team-row.rival .tm { background: rgba(255,90,90,.22); }
-  .team-row .tm img { width: 54px; height: 54px; object-fit: contain; display: block; margin: 0 auto; }
+  .team-row .tm img { width: 100%; max-width: 74px; aspect-ratio: 1; height: auto; object-fit: contain; display: block; margin: 0 auto; }
   .team-row .tm.used { opacity: .25; filter: grayscale(1); }
   .team-row .ty { display: block; font-size: 9px; font-weight: bold; color: #13204A; border-radius: 6px; padding: 1px 0; }
   .type-help { font-size: 12px; background: rgba(255,255,255,.1); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; max-width: 460px; text-align: center; color: #E6ECFA; line-height: 1.4; }
