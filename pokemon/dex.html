@@ -168,7 +168,7 @@
 </div>
 
 <div class="toast hidden" id="toast"></div>
-<script src="dex-online.js?v=1796439217" defer></script>
+<script src="dex-online.js?v=1796439439" defer></script>
 
 <script>
 // ?slot=x keeps a separate Pokédex in the same browser (testing several players in one browser).
@@ -516,7 +516,8 @@ function checkEggs() {
 
 function specialCapture(kind, code) {
   if (kind === 'rocket' || kind === 'duel') {
-    if (window.onlineCode) onlineCode(kind, code); else toast('Esto necesita internet');
+    // On a fresh page load (QR opened from the camera) dex-online.js is deferred and not loaded yet: queue it.
+    if (window.onlineCode) onlineCode(kind, code); else { window.queuedOnlineCode = { kind, code }; toast('Conectando...'); }
     return;
   }
   if (kind === 'stone') {

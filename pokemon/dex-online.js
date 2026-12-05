@@ -492,6 +492,7 @@
     if (kind === 'rocket') scanRocket(code.slice(2));
     else if (kind === 'duel') joinDuel(code.slice(2));
   };
+  if (window.queuedOnlineCode) { const q = window.queuedOnlineCode; window.queuedOnlineCode = null; window.onlineCode(q.kind, q.code); }
 
   start();
 })();
