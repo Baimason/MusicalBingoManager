@@ -2,27 +2,31 @@
 // Three teams with the classic triangle: fuego > planta > agua > fuego.
 
 const POKE_TYPES = {
-  fuego:  { name: 'Fuego',  color: '#EE8130', dark: '#9C4A0E', strong: ['planta'] },
-  agua:   { name: 'Agua',   color: '#6390F0', dark: '#2A4FA0', strong: ['fuego'] },
-  planta: { name: 'Planta', color: '#7AC74C', dark: '#3F7A1E', strong: ['agua'] },
-  // Not a team: the three legendary birds hidden around the house.
+  fuego:      { name: 'Fuego',      color: '#EE8130', dark: '#9C4A0E', strong: ['planta'] },
+  agua:       { name: 'Agua',       color: '#6390F0', dark: '#2A4FA0', strong: ['fuego'] },
+  planta:     { name: 'Planta',     color: '#7AC74C', dark: '#3F7A1E', strong: ['agua'] },
+  // Eevee and Jolteon only (no team uses these types).
+  normal:     { name: 'Normal',     color: '#C6C6A7', dark: '#6D6D4E', strong: [] },
+  electrico:  { name: 'Eléctrico',  color: '#F7D02C', dark: '#8F7600', strong: ['agua'] },
+  // Pokédex groups that are not battle types.
+  eevee:      { name: 'Eevee',      color: '#C8A27A', dark: '#6B4F2E', strong: [] },
   legendario: { name: 'Legendario', color: '#E8B923', dark: '#7A5A00', strong: [] }
 };
 const POKE_TYPE_ORDER = ['fuego', 'agua', 'planta'];
-const POKE_DEX_GROUPS = ['fuego', 'agua', 'planta', 'legendario'];
+const POKE_DEX_GROUPS = ['fuego', 'agua', 'planta', 'eevee', 'legendario'];
 
-// where: 'carton' = printed in the center of a bingo card, 'suelto' = loose card hidden around the house.
-// rare: worth extra points in the Pokédex.
-// code: short code used in the QR url, so nobody can register a Pokémon by typing its number.
+// where: 'carton' = printed in the center of a bingo card (has a QR),
+//        'suelto' = loose card hidden around the house (has a QR),
+//        'evo'    = only obtainable by evolving (no QR, its key starts with "e").
+// group: Pokédex row it counts for (defaults to its type). rare: legendary bird, worth more.
+// code: key in the Pokédex and, for cartones/sueltos, the code inside the QR.
 const POKEMON = [
-  // Cartones: 7 fuego, 7 agua, 6 planta (20 cards)
+  // ---- Cartones: only basic Pokémon (5 fuego, 9 agua, 6 planta) ----
   { id: 4,   name: 'Charmander', type: 'fuego',  where: 'carton', code: '9fzfe' },
   { id: 37,  name: 'Vulpix',     type: 'fuego',  where: 'carton', code: 'qn7dh' },
   { id: 58,  name: 'Growlithe',  type: 'fuego',  where: 'carton', code: '2enfq' },
   { id: 77,  name: 'Ponyta',     type: 'fuego',  where: 'carton', code: '5dy9u' },
-  { id: 5,   name: 'Charmeleon', type: 'fuego',  where: 'carton', code: 'ww7nt' },
   { id: 126, name: 'Magmar',     type: 'fuego',  where: 'carton', code: 'esczx' },
-  { id: 78,  name: 'Rapidash',   type: 'fuego',  where: 'carton', code: 'wxejk' },
   { id: 7,   name: 'Squirtle',   type: 'agua',   where: 'carton', code: 'eqtqp' },
   { id: 54,  name: 'Psyduck',    type: 'agua',   where: 'carton', code: '57tvv' },
   { id: 60,  name: 'Poliwag',    type: 'agua',   where: 'carton', code: 'w5mku' },
@@ -30,34 +34,101 @@ const POKEMON = [
   { id: 116, name: 'Horsea',     type: 'agua',   where: 'carton', code: '7282a' },
   { id: 118, name: 'Goldeen',    type: 'agua',   where: 'carton', code: 'eqajr' },
   { id: 120, name: 'Staryu',     type: 'agua',   where: 'carton', code: 'z95a7' },
+  { id: 79,  name: 'Slowpoke',   type: 'agua',   where: 'carton', code: 'fg9gp' },
+  { id: 86,  name: 'Seel',       type: 'agua',   where: 'carton', code: 'r8825' },
   { id: 1,   name: 'Bulbasaur',  type: 'planta', where: 'carton', code: 'njmn8' },
   { id: 43,  name: 'Oddish',     type: 'planta', where: 'carton', code: 'up869' },
   { id: 69,  name: 'Bellsprout', type: 'planta', where: 'carton', code: 'vs5fs' },
   { id: 102, name: 'Exeggcute',  type: 'planta', where: 'carton', code: 'zeecs' },
-  { id: 2,   name: 'Ivysaur',    type: 'planta', where: 'carton', code: 'kfehy' },
+  { id: 46,  name: 'Paras',      type: 'planta', where: 'carton', code: '6da65' },
   { id: 114, name: 'Tangela',    type: 'planta', where: 'carton', code: '2pmas' },
-  // Sueltos por la casa: 4 fuego, 7 agua, 6 planta y los 3 pájaros legendarios
-  { id: 6,   name: 'Charizard',  type: 'fuego',  where: 'suelto', code: 'kjwe8' },
-  { id: 38,  name: 'Ninetales',  type: 'fuego',  where: 'suelto', code: 'bputv' },
-  { id: 59,  name: 'Arcanine',   type: 'fuego',  where: 'suelto', code: 'p4cxm' },
-  { id: 136, name: 'Flareon',    type: 'fuego',  where: 'suelto', code: '4ajhb' },
-  { id: 8,   name: 'Wartortle',  type: 'agua',   where: 'suelto', code: 'q2uz8' },
-  { id: 9,   name: 'Blastoise',  type: 'agua',   where: 'suelto', code: '848cs' },
-  { id: 55,  name: 'Golduck',    type: 'agua',   where: 'suelto', code: 'gn743' },
-  { id: 79,  name: 'Slowpoke',   type: 'agua',   where: 'suelto', code: 'fg9gp' },
-  { id: 86,  name: 'Seel',       type: 'agua',   where: 'suelto', code: 'r8825' },
-  { id: 134, name: 'Vaporeon',   type: 'agua',   where: 'suelto', code: '3st9k' },
-  { id: 130, name: 'Gyarados',   type: 'agua',   where: 'suelto', code: 'ttrt4' },
-  { id: 44,  name: 'Gloom',      type: 'planta', where: 'suelto', code: '5h3gn' },
-  { id: 45,  name: 'Vileplume',  type: 'planta', where: 'suelto', code: 'fbr8m' },
-  { id: 70,  name: 'Weepinbell', type: 'planta', where: 'suelto', code: 'gju57' },
-  { id: 71,  name: 'Victreebel', type: 'planta', where: 'suelto', code: 'e6cst' },
-  { id: 103, name: 'Exeggutor',  type: 'planta', where: 'suelto', code: 'x4rdg' },
-  { id: 46,  name: 'Paras',      type: 'planta', where: 'suelto', code: '6da65' },
+  // ---- Sueltos: the remaining basics and the legendary birds ----
+  { id: 133, name: 'Eevee',      type: 'normal', group: 'eevee', where: 'suelto', code: 'ytfk9' },
+  { id: 90,  name: 'Shellder',   type: 'agua',   where: 'suelto', code: 'wbg5f' },
+  { id: 98,  name: 'Krabby',     type: 'agua',   where: 'suelto', code: 'mduq8' },
+  { id: 131, name: 'Lapras',     type: 'agua',   where: 'suelto', code: 'v77m2' },
   { id: 144, name: 'Articuno',   type: 'legendario', where: 'suelto', code: 'hhyuy', rare: true },
   { id: 145, name: 'Zapdos',     type: 'legendario', where: 'suelto', code: '2fvbe', rare: true },
-  { id: 146, name: 'Moltres',    type: 'legendario', where: 'suelto', code: '5kcr2', rare: true }
+  { id: 146, name: 'Moltres',    type: 'legendario', where: 'suelto', code: '5kcr2', rare: true },
+  // ---- Evolutions: no QR, only by re-capturing or with an evolution stone ----
+  { id: 5,   name: 'Charmeleon', type: 'fuego',  where: 'evo', code: 'e5' },
+  { id: 6,   name: 'Charizard',  type: 'fuego',  where: 'evo', code: 'e6' },
+  { id: 38,  name: 'Ninetales',  type: 'fuego',  where: 'evo', code: 'e38' },
+  { id: 59,  name: 'Arcanine',   type: 'fuego',  where: 'evo', code: 'e59' },
+  { id: 78,  name: 'Rapidash',   type: 'fuego',  where: 'evo', code: 'e78' },
+  { id: 8,   name: 'Wartortle',  type: 'agua',   where: 'evo', code: 'e8' },
+  { id: 9,   name: 'Blastoise',  type: 'agua',   where: 'evo', code: 'e9' },
+  { id: 55,  name: 'Golduck',    type: 'agua',   where: 'evo', code: 'e55' },
+  { id: 61,  name: 'Poliwhirl',  type: 'agua',   where: 'evo', code: 'e61' },
+  { id: 62,  name: 'Poliwrath',  type: 'agua',   where: 'evo', code: 'e62' },
+  { id: 130, name: 'Gyarados',   type: 'agua',   where: 'evo', code: 'e130' },
+  { id: 117, name: 'Seadra',     type: 'agua',   where: 'evo', code: 'e117' },
+  { id: 119, name: 'Seaking',    type: 'agua',   where: 'evo', code: 'e119' },
+  { id: 121, name: 'Starmie',    type: 'agua',   where: 'evo', code: 'e121' },
+  { id: 80,  name: 'Slowbro',    type: 'agua',   where: 'evo', code: 'e80' },
+  { id: 87,  name: 'Dewgong',    type: 'agua',   where: 'evo', code: 'e87' },
+  { id: 91,  name: 'Cloyster',   type: 'agua',   where: 'evo', code: 'e91' },
+  { id: 99,  name: 'Kingler',    type: 'agua',   where: 'evo', code: 'e99' },
+  { id: 2,   name: 'Ivysaur',    type: 'planta', where: 'evo', code: 'e2' },
+  { id: 3,   name: 'Venusaur',   type: 'planta', where: 'evo', code: 'e3' },
+  { id: 44,  name: 'Gloom',      type: 'planta', where: 'evo', code: 'e44' },
+  { id: 45,  name: 'Vileplume',  type: 'planta', where: 'evo', code: 'e45' },
+  { id: 70,  name: 'Weepinbell', type: 'planta', where: 'evo', code: 'e70' },
+  { id: 71,  name: 'Victreebel', type: 'planta', where: 'evo', code: 'e71' },
+  { id: 103, name: 'Exeggutor',  type: 'planta', where: 'evo', code: 'e103' },
+  { id: 47,  name: 'Parasect',   type: 'planta', where: 'evo', code: 'e47' },
+  { id: 134, name: 'Vaporeon',   type: 'agua',      group: 'eevee', where: 'evo', code: 'e134' },
+  { id: 135, name: 'Jolteon',    type: 'electrico', group: 'eevee', where: 'evo', code: 'e135' },
+  { id: 136, name: 'Flareon',    type: 'fuego',     group: 'eevee', where: 'evo', code: 'e136' }
 ];
+const pokeGroup = p => p.group || p.type;
+
+// How each Pokémon evolves. recap: id it becomes after re-capturing its line `n` times (default POKE_ODDS.evolveScans).
+// stone: { stoneType: id }. Re-captures always happen on the basic's QR and push the whole line forward.
+const POKE_EVOS = {
+  4: { recap: 5 }, 5: { recap: 6 },
+  37: { stone: { fuego: 38 } },
+  58: { stone: { fuego: 59 } },
+  77: { recap: 78 },
+  7: { recap: 8 }, 8: { recap: 9 },
+  54: { recap: 55 },
+  60: { recap: 61 }, 61: { stone: { agua: 62 } },
+  129: { recap: 130, n: 10 },
+  116: { recap: 117 },
+  118: { recap: 119 },
+  120: { stone: { agua: 121 } },
+  79: { recap: 80 },
+  86: { recap: 87 },
+  90: { stone: { agua: 91 } },
+  98: { recap: 99 },
+  1: { recap: 2 }, 2: { recap: 3 },
+  43: { recap: 44 }, 44: { stone: { hoja: 45 } },
+  69: { recap: 70 }, 70: { stone: { hoja: 71 } },
+  102: { stone: { hoja: 103 } },
+  46: { recap: 47 },
+  133: { stone: { fuego: 136, agua: 134, trueno: 135 } }
+};
+
+// Evolution stones: loose QR cards. Each phone can pick up each card once; stones go to the bag until used.
+const STONE_TYPES = {
+  fuego:  { name: 'Piedra Fuego',  color: '#EE8130' },
+  agua:   { name: 'Piedra Agua',   color: '#6390F0' },
+  hoja:   { name: 'Piedra Hoja',   color: '#7AC74C' },
+  trueno: { name: 'Piedra Trueno', color: '#F7D02C' }
+};
+const STONES = [
+  { code: 'meacj', type: 'fuego' },  { code: 'usyxf', type: 'fuego' },
+  { code: '6azer', type: 'agua' },   { code: '3fsfm', type: 'agua' },
+  { code: 'n6gmu', type: 'hoja' },   { code: 'ef4ym', type: 'hoja' },
+  { code: 'nb62q', type: 'trueno' }, { code: 'f4rnz', type: 'trueno' }
+];
+function stoneSprite(type) {
+  const file = { fuego: 'fire-stone', agua: 'water-stone', hoja: 'leaf-stone', trueno: 'thunder-stone' }[type];
+  return 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/' + file + '.png';
+}
+
+// Team symbols for later group games (card N gets TEAM_SYMBOLS[(N - 1) % 5]).
+const TEAM_SYMBOLS = ['estrella', 'circulo', 'triangulo', 'cuadrado', 'diamante'];
 
 // Card N gets CARD_ORDER[(N - 1) % length]. Interleaved so cards handed out in order spread across the teams.
 const CARD_ORDER = (() => {
@@ -80,7 +151,7 @@ const POKE_BOSSES = [
   { id: 'mewtwo',  leader: 'Jefe final', pokeId: 150, pokeName: 'Mewtwo',    typeName: null,     typeColor: null,      weakTo: null }
 ];
 
-const POKE_POINTS = { normal: 1, rare: 3, fullType: 2, shinyBonus: 2, ditto: 2 };
+const POKE_POINTS = { normal: 1, evo: 2, rare: 3, fullType: 2, shinyBonus: 2, ditto: 2 };
 
 // Surprise odds in the Pokédex (1 / N). Tweak freely.
 const POKE_ODDS = {
@@ -105,8 +176,6 @@ Object.assign(POKE_ODDS, {
 });
 Object.assign(POKE_POINTS, { snorlax: 3, missingno: 1 });
 
-// Base form id -> evolved form id. Only evolutions whose result is in the Pokédex.
-const POKE_EVOLUTIONS = { 4: 5, 5: 6, 37: 38, 58: 59, 77: 78, 7: 8, 8: 9, 54: 55, 129: 130, 43: 44, 44: 45, 69: 70, 70: 71, 102: 103 };
 
 // Hidden egg cards and the MissingNo card. Each phone can collect each egg once.
 const EGG_CODES = ['7ha4w', '29cde', 'vx2pd', '2wv7c', 'ej8ca'];
@@ -145,8 +214,13 @@ function pokeSprite(id) {
 function pokeForCard(cardNum) {
   return CARD_ORDER[(cardNum - 1) % CARD_ORDER.length];
 }
+// Scannable Pokémon (cartones and sueltos) by the code in their QR.
 function pokeByCode(code) {
-  return POKEMON.find(p => p.code === code) || null;
+  return POKEMON.find(p => p.code === code && p.where !== 'evo') || null;
+}
+// Any Pokémon by its Pokédex key (evolutions included).
+function pokeByKey(key) {
+  return POKEMON.find(p => p.code === key) || null;
 }
 function typeBeats(a, b) {
   return !!(a && b && POKE_TYPES[a].strong.includes(b));

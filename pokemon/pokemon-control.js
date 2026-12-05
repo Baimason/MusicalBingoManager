@@ -38,6 +38,16 @@ function loadSprite(id) {
   return spriteCache[id];
 }
 
+const urlImgCache = {};
+function loadUrlImage(url) {
+  if (!urlImgCache[url]) urlImgCache[url] = new Promise((resolve, reject) => {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img); img.onerror = () => { delete urlImgCache[url]; reject(new Error(url)); };
+    img.src = url;
+  });
+  return urlImgCache[url];
+}
+
 async function loadCardPokemonImages(numCards) {
   const out = [];
   for (let i = 1; i <= numCards; i++) out.push(await loadSprite(pokeForCard(i).id));
@@ -94,6 +104,31 @@ function drawCardQR(canvas, poke) {
   }
 }
 
+// Small team symbol next to "Cartón N°", for group games after the bingo.
+const SYMBOL_NAMES = { estrella: 'Estrella', circulo: 'Círculo', triangulo: 'Triángulo', cuadrado: 'Cuadrado', diamante: 'Diamante' };
+function teamSymbolFor(cardNum) { return TEAM_SYMBOLS[(cardNum - 1) % TEAM_SYMBOLS.length]; }
+function drawSymbolShape(ctx, sym, cx, cy, r) {
+  ctx.beginPath();
+  if (sym === 'circulo') ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  else if (sym === 'cuadrado') ctx.rect(cx - r * 0.85, cy - r * 0.85, r * 1.7, r * 1.7);
+  else if (sym === 'triangulo') { ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * 0.95, cy + r * 0.8); ctx.lineTo(cx - r * 0.95, cy + r * 0.8); ctx.closePath(); }
+  else if (sym === 'diamante') { ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * 0.75, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r * 0.75, cy); ctx.closePath(); }
+  else { // estrella
+    for (let k = 0; k < 10; k++) {
+      const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r;
+      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+      if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+  }
+}
+function drawTeamSymbol(canvas, cardNum) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  drawSymbolShape(ctx, teamSymbolFor(cardNum), W / 2 - 178, H - 142, 16);
+  ctx.fillStyle = '#1D2C5E'; ctx.fill();
+}
+
 // =================== Loose cards PDF ===================
 
 function drawEgg(ctx, cx, cy, s) {
@@ -119,6 +154,32 @@ function drawMissingno(ctx, cx, cy, s) {
 }
 
 // Special loose cards that are not Pokémon: eggs and MissingNo.
+function drawStoneCard(canvas, stone, img) {
+  const W = 1125, H = 750;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const st = STONE_TYPES[stone.type];
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.setLineDash([14, 10]); ctx.strokeStyle = '#BBBBBB'; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, W - 3, H - 3); ctx.restore();
+  drawRoundedRect(ctx, 24, 24, W - 48, H - 48, 34);
+  ctx.fillStyle = '#FFFBF2'; ctx.fill(); ctx.lineWidth = 10; ctx.strokeStyle = st.color; ctx.stroke();
+  ctx.save(); drawRoundedRect(ctx, 24, 24, W - 48, H - 48, 34); ctx.clip();
+  ctx.fillStyle = st.color; ctx.fillRect(24, 24, W - 48, 108); ctx.restore();
+  ctx.fillStyle = '#1A1A1A'; ctx.textAlign = 'left'; ctx.font = 'bold 44px Arial';
+  ctx.fillText('¡Una piedra evolutiva!', 60, 96);
+  ctx.beginPath(); ctx.arc(300, 400, 220, 0, Math.PI * 2);
+  ctx.fillStyle = lightenHex(st.color, 0.65); ctx.fill();
+  if (img) { ctx.imageSmoothingEnabled = false; ctx.drawImage(img, 300 - 160, 400 - 160, 320, 320); ctx.imageSmoothingEnabled = true; }
+  ctx.textAlign = 'center'; ctx.fillStyle = '#1A1A1A'; ctx.font = 'bold 50px Arial';
+  ctx.fillText(st.name, 300, 682);
+  const qs = 440, qx = W - qs - 70, qy = 160;
+  drawQR(ctx, pokeCfg.dexUrl + '#' + stone.code, qx, qy, qs);
+  ctx.font = 'bold 30px Arial';
+  ctx.fillText('Escaneá con tu Pokédex', qx + qs / 2, qy + qs + 46);
+  ctx.font = '26px Arial'; ctx.fillStyle = '#5A5A5A';
+  ctx.fillText('Hace evolucionar a algunos Pokémon', qx + qs / 2, qy + qs + 86);
+}
+
 function drawSpecialCard(canvas, kind, code) {
   const W = 1125, H = 750;
   canvas.width = W; canvas.height = H;
@@ -231,12 +292,16 @@ async function generateLoosePDF() {
   const pdf = new jsPDF({ unit: 'in', format: 'letter' });
   const cw = 3.75, ch = 2.5, left = 0.5, top = 0.5;
   const canvas = document.createElement('canvas');
+  let stoneImgs = {};
+  try { for (const t of Object.keys(STONE_TYPES)) stoneImgs[t] = await loadUrlImage(stoneSprite(t)); } catch (e) { stoneImgs = {}; }
   const items = loose.map((p, i) => ({ p, img: imgs[i] }))
+    .concat(STONES.map(s => ({ stone: s })))
     .concat(EGG_CODES.map(code => ({ special: 'egg', code })))
     .concat([{ special: 'missingno', code: MISSINGNO_CODE }]);
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
-    if (it.special) drawSpecialCard(canvas, it.special, it.code); else drawLooseCard(canvas, it.p, it.img);
+    if (it.stone) drawStoneCard(canvas, it.stone, stoneImgs[it.stone.type]);
+    else if (it.special) drawSpecialCard(canvas, it.special, it.code); else drawLooseCard(canvas, it.p, it.img);
     const pos = i % 8;
     if (i > 0 && pos === 0) pdf.addPage();
     const col = pos % 2, row = Math.floor(pos / 2);
@@ -245,7 +310,7 @@ async function generateLoosePDF() {
     await new Promise(r => setTimeout(r, 0));
   }
   pdf.save('pokemon_sueltos.pdf');
-  progress.textContent = 'Listo, se descargó el PDF con ' + loose.length + ' Pokémon sueltos, ' + EGG_CODES.length + ' huevos y MissingNo.';
+  progress.textContent = 'Listo, se descargó el PDF con ' + loose.length + ' Pokémon sueltos, ' + STONES.length + ' piedras, ' + EGG_CODES.length + ' huevos y MissingNo.';
   btn.disabled = false;
 }
 
@@ -352,7 +417,7 @@ function renderReference() {
     const p = pokeForCard(c);
     const d = document.createElement('div');
     d.style.borderLeftColor = POKE_TYPES[p.type].color;
-    d.textContent = 'Cartón ' + c + ': ' + p.name;
+    d.textContent = 'Cartón ' + c + ': ' + p.name + ' · ' + SYMBOL_NAMES[teamSymbolFor(c)];
     rc.appendChild(d);
   }
   const rl = document.getElementById('refLoose');
@@ -363,6 +428,7 @@ function renderReference() {
     d.textContent = p.name + (p.rare ? ' ★' : '');
     rl.appendChild(d);
   });
+  STONES.forEach(s => { const d = document.createElement('div'); d.style.borderLeftColor = STONE_TYPES[s.type].color; d.textContent = STONE_TYPES[s.type].name; rl.appendChild(d); });
   EGG_CODES.forEach((code, i) => { const d = document.createElement('div'); d.style.borderLeftColor = '#E9DCC0'; d.textContent = 'Huevo ' + (i + 1); rl.appendChild(d); });
   const mn = document.createElement('div'); mn.style.borderLeftColor = '#5B4A8B'; mn.textContent = 'MissingNo. (escondelo bien)'; rl.appendChild(mn);
 }

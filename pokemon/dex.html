@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#C0262D">
 <title>Pokédex del Bingo</title>
-<script src="pokemon-data.js?v=1796429542"></script>
+<script src="pokemon-data.js?v=1796437860"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script src="pokemon-online.js?v=1796429542"></script>
+<script src="pokemon-online.js?v=1796437860"></script>
 <style>
   :root { --red: #C0262D; --cream: #FFFBF2; --outline: #1A1A1A; --text: #2B2620; --gold: #E8B923; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -87,6 +87,11 @@
   #glitch .gtext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font: 900 34px monospace; text-align: center; padding: 20px; text-shadow: 3px 0 #f0f, -3px 0 #0ff; animation: jitter .12s infinite; }
   @keyframes jitter { 0% { transform: translate(0,0); } 25% { transform: translate(-6px,3px) skewX(8deg); } 50% { transform: translate(5px,-2px); } 75% { transform: translate(-2px,5px) skewX(-6deg); } }
   body.glitching main, body.glitching header { filter: hue-rotate(160deg) invert(1); }
+  .bag-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .bag-item { background: white; border: 2px solid var(--outline); border-radius: 12px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: bold; }
+  .bag-item img { width: 36px; height: 36px; image-rendering: pixelated; }
+  .bag-item button { padding: 6px 10px; font-size: 13px; }
+  .bag-item button:disabled { opacity: .4; }
   .eggs-line { font-size: 13px; margin-top: 6px; color: #5a4f40; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--outline); color: white; padding: 12px 18px; border-radius: 12px; font-weight: bold; z-index: 40; max-width: 90%; text-align: center; }
 </style>
@@ -118,6 +123,8 @@
     <div class="extras" id="extrasLine"></div>
   </div>
 
+  <div class="card hidden" id="bagCard"></div>
+
   <button class="btn-full" id="btnHost">Mostrar al anfitrión</button>
   <div style="height:14px"></div>
 
@@ -135,6 +142,10 @@
     <input type="text" id="nameInput" maxlength="20" placeholder="Tu nombre" autocomplete="off">
     <button class="btn-full" id="btnNameOk">Empezar</button>
   </div>
+</div>
+
+<div class="overlay hidden" id="stoneOverlay">
+  <div class="modal" id="stoneBox" style="max-height:85vh; overflow-y:auto;"></div>
 </div>
 
 <div class="overlay hidden" id="captureOverlay">
@@ -157,7 +168,7 @@
 </div>
 
 <div class="toast hidden" id="toast"></div>
-<script src="dex-online.js?v=1796435659" defer></script>
+<script src="dex-online.js?v=1796437860" defer></script>
 
 <script>
 // ?slot=x keeps a separate Pokédex in the same browser (testing several players in one browser).
@@ -170,13 +181,13 @@ function loadState() {
     if (s && typeof s === 'object') {
       return { name: s.name || '', caught: s.caught || {}, ditto: s.ditto || null, lastTry: s.lastTry || {}, pending: s.pending || null,
         scans: s.scans || {}, eggs: s.eggs || {}, missingno: s.missingno || null, boostUntil: s.boostUntil || 0, snorlax: s.snorlax || null,
-        raidMons: s.raidMons || {}, seen: s.seen || {} };
+        raidMons: s.raidMons || {}, seen: s.seen || {}, bag: s.bag || {}, stonesSeen: s.stonesSeen || {} };
     }
   } catch (e) {}
   return emptyState('');
 }
 function emptyState(name) {
-  return { name, caught: {}, ditto: null, lastTry: {}, pending: null, scans: {}, eggs: {}, missingno: null, boostUntil: 0, snorlax: null, raidMons: {}, seen: {} };
+  return { name, caught: {}, ditto: null, lastTry: {}, pending: null, scans: {}, eggs: {}, missingno: null, boostUntil: 0, snorlax: null, raidMons: {}, seen: {}, bag: {}, stonesSeen: {} };
 }
 let state = loadState();
 let onlineBonus = 0; // points earned online (Team Rocket good deeds, duels, raid last hits), filled by dex-online.js
@@ -205,12 +216,12 @@ function computeScore() {
   const perType = {};
   POKE_DEX_GROUPS.forEach(t => perType[t] = { have: 0, total: 0 });
   POKEMON.forEach(p => {
-    perType[p.type].total++;
+    perType[pokeGroup(p)].total++;
     const c = state.caught[p.code];
     if (c && !c.stolen) {
-      perType[p.type].have++;
+      perType[pokeGroup(p)].have++;
       count++;
-      pts += p.rare ? POKE_POINTS.rare : POKE_POINTS.normal;
+      pts += p.rare ? POKE_POINTS.rare : p.where === 'evo' ? POKE_POINTS.evo : POKE_POINTS.normal;
       if (c.shiny) { pts += POKE_POINTS.shinyBonus; shinies++; }
     }
   });
@@ -285,6 +296,7 @@ function render() {
   if (state.snorlax) grid.appendChild(monCard(SNORLAX.id, SNORLAX.name, true, state.snorlax.shiny, null, 'ditto-slot', false));
   if (state.missingno) grid.appendChild(monCard(0, 'MissingNo.', true, false, null, 'ditto-slot', false, MISSINGNO_IMG));
   if (state.raidMons[150]) grid.appendChild(monCard(150, 'Mewtwo', true, state.raidMons[150].shiny, null, 'ditto-slot', false));
+  renderBag();
   if (window.afterRender) afterRender(sc);
 }
 
@@ -345,7 +357,7 @@ function addSparkles(modal) {
 }
 
 function ptsText(p, shiny) {
-  let n = p.rare ? POKE_POINTS.rare : POKE_POINTS.normal;
+  let n = p.rare ? POKE_POINTS.rare : p.where === 'evo' ? POKE_POINTS.evo : POKE_POINTS.normal;
   if (shiny) n += POKE_POINTS.shinyBonus;
   return '+' + n + (n === 1 ? ' punto' : ' puntos') + '  ·  Tipo ' + POKE_TYPES[p.type].name;
 }
@@ -356,6 +368,78 @@ function register(p, shiny) {
   state.caught[p.code] = { t: Date.now(), shiny: !!shiny };
 }
 
+const owns = p => !!(p && state.caught[p.code] && !state.caught[p.code].stolen);
+
+// Next re-capture evolution of a basic's line: walks forward through what you already own.
+function nextRecapEvo(base) {
+  let cur = base;
+  for (let guard = 0; guard < 5; guard++) {
+    const e = POKE_EVOS[cur.id];
+    if (!e || !e.recap) return null;
+    const t = pokeById(e.recap);
+    if (!t) return null;
+    if (!state.caught[t.code]) return { from: cur, target: t, n: e.n || POKE_ODDS.evolveScans };
+    cur = t;
+  }
+  return null;
+}
+
+// Registers `to` (keeping the shine of `from`) and shows the evolution animation.
+function evolvePopup(from, to, header) {
+  const fromShiny = !!(state.caught[from.code] && state.caught[from.code].shiny);
+  const already = state.caught[to.code];
+  const wasShiny = !!(already && already.shiny);
+  const shiny = fromShiny || wasShiny;
+  if (!already) register(to, shiny); else already.shiny = shiny;
+  queuePopup({
+    kind: 'normal', header, img: fromShiny ? pokeShinySprite(from.id) : pokeSprite(from.id), title: from.name, text: '...', muted: true,
+    morphTo: {
+      header: '¡' + from.name + ' evolucionó en ' + to.name + '!', img: shiny ? pokeShinySprite(to.id) : pokeSprite(to.id),
+      title: to.name + (shiny ? ' shiny' : ''),
+      text: already ? (shiny && !wasShiny ? 'Ya lo tenías, ¡pero ahora es shiny!' : 'Ya lo tenías en tu Pokédex') : ptsText(to, shiny)
+    },
+    button: '¡Genial!'
+  });
+}
+
+// ---------- Evolution stones ----------
+function stoneTargets(type) {
+  // Your Pokémon that this stone can evolve into something you do not have yet.
+  return POKEMON.filter(p => owns(p) && POKE_EVOS[p.id] && POKE_EVOS[p.id].stone && POKE_EVOS[p.id].stone[type])
+    .map(p => ({ from: p, to: pokeById(POKE_EVOS[p.id].stone[type]) }))
+    .filter(x => x.to && !state.caught[x.to.code]);
+}
+
+function openStonePicker(type) {
+  const st = STONE_TYPES[type], opts = stoneTargets(type);
+  const ov = document.getElementById('stoneOverlay');
+  const box = document.getElementById('stoneBox');
+  box.innerHTML = '<img src="' + stoneSprite(type) + '" style="width:72px;height:72px;image-rendering:pixelated"><h2>' + st.name + '</h2>' +
+    (opts.length ? '<p>¿En cuál Pokémon la usás?</p><div class="grid">' + opts.map((o, i) =>
+      '<div class="mon" data-i="' + i + '" style="cursor:pointer"><img src="' + pokeSprite(o.from.id) + '"><div class="nm">' + o.from.name + '</div><div class="num">se vuelve ' + o.to.name + '</div></div>').join('') + '</div>'
+      : '<p>Todavía no tenés ningún Pokémon que pueda evolucionar con esta piedra. Queda guardada en tu mochila.</p>') +
+    '<button class="btn-full" id="stoneClose" style="margin-top:12px;background:#eee">' + (opts.length ? 'Guardarla para después' : 'Ok') + '</button>';
+  ov.classList.remove('hidden');
+  document.getElementById('stoneClose').onclick = () => ov.classList.add('hidden');
+  box.querySelectorAll('.mon[data-i]').forEach(el => el.onclick = () => {
+    const o = opts[+el.dataset.i];
+    ov.classList.add('hidden');
+    state.bag[type] = Math.max(0, (state.bag[type] || 0) - 1);
+    evolvePopup(o.from, o.to, '¡Usaste la ' + st.name + ' en ' + o.from.name + '!');
+    saveState(); render();
+  });
+}
+
+function renderBag() {
+  const el = document.getElementById('bagCard');
+  const items = Object.keys(STONE_TYPES).filter(t => (state.bag[t] || 0) > 0);
+  el.classList.toggle('hidden', items.length === 0);
+  el.innerHTML = '<b>Mochila</b><div class="bag-row">' + items.map(t =>
+    '<div class="bag-item"><img src="' + stoneSprite(t) + '"><div>' + STONE_TYPES[t].name + ' x' + state.bag[t] + '</div>' +
+    '<button data-t="' + t + '"' + (stoneTargets(t).length ? '' : ' disabled') + '>Usar</button></div>').join('') + '</div>';
+  el.querySelectorAll('button[data-t]').forEach(b => b.onclick = () => openStonePicker(b.dataset.t));
+}
+
 // =================== Special codes: eggs, MissingNo, Snorlax ===================
 
 function codeKind(code) {
@@ -363,14 +447,15 @@ function codeKind(code) {
   if (/^rk[-_a-z0-9]+$/i.test(code)) return 'rocket';
   if (/^dl[-_a-z0-9]+$/i.test(code)) return 'duel';
   if (EGG_CODES.includes(code)) return 'egg';
+  if (STONES.some(s => s.code === code)) return 'stone';
   if (code === MISSINGNO_CODE) return 'missingno';
   if (code.startsWith('zz')) return 'flute';
   return null;
 }
 
 function pickHatch() {
-  const pool = POKEMON.filter(x => !x.rare && !state.caught[x.code]);
-  const all = POKEMON.filter(x => !x.rare);
+  const pool = POKEMON.filter(x => !x.rare && x.where !== 'evo' && !state.caught[x.code]);
+  const all = POKEMON.filter(x => !x.rare && x.where !== 'evo');
   const list = pool.length ? pool : all;
   return list[Math.floor(Math.random() * list.length)];
 }
@@ -401,6 +486,21 @@ function checkEggs() {
 function specialCapture(kind, code) {
   if (kind === 'rocket' || kind === 'duel') {
     if (window.onlineCode) onlineCode(kind, code); else toast('Esto necesita internet');
+    return;
+  }
+  if (kind === 'stone') {
+    const stone = STONES.find(s => s.code === code), st = STONE_TYPES[stone.type];
+    if (state.stonesSeen[code]) {
+      queuePopup({ kind: 'normal', header: 'Ya recogiste esta piedra', img: stoneSprite(stone.type), title: st.name, text: 'Buscá otra escondida por la casa', muted: true });
+    } else {
+      state.stonesSeen[code] = 1;
+      state.bag[stone.type] = (state.bag[stone.type] || 0) + 1;
+      saveState(); render();
+      if (stoneTargets(stone.type).length) { openStonePicker(stone.type); return; }
+      queuePopup({ kind: 'normal', header: '¡Encontraste una piedra evolutiva!', img: stoneSprite(stone.type), title: st.name,
+        text: 'Quedó en tu mochila. Cuando tengas un Pokémon que evolucione con ella, la podés usar' });
+    }
+    saveState(); render();
     return;
   }
   if (kind === 'egg') {
@@ -518,7 +618,7 @@ function capture(code) {
 
     // A second wild Pokémon shows up (never a legendary).
     if (roll(POKE_ODDS.bonus)) {
-      const pool = POKEMON.filter(x => !x.rare && !state.caught[x.code]);
+      const pool = POKEMON.filter(x => !x.rare && x.where !== 'evo' && !state.caught[x.code]);
       if (pool.length) {
         const b = pool[Math.floor(Math.random() * pool.length)];
         const bShiny = shinyRoll();
@@ -531,46 +631,35 @@ function capture(code) {
         });
       }
     }
-  } else if (have.shiny) {
-    queuePopup({ kind: 'shiny', header: 'Ya estaba en tu Pokédex', img: pokeShinySprite(p.id), title: p.name + ' shiny', text: 'Ya es shiny, no se puede mejorar', muted: true });
   } else {
-    // Re-capture: a chance to turn it shiny and a step towards evolving, with a cooldown so nobody spams the QR.
+    // Re-capture (with a cooldown so nobody spams the QR): a chance to turn it shiny
+    // and a step towards evolving its line. Shiny Pokémon keep evolving too.
     const last = state.lastTry[code] || have.t || 0;
     const waitMs = POKE_ODDS.rerollCooldownMin * 60000 - (Date.now() - last);
-    const evoId = POKE_EVOLUTIONS[p.id];
-    const evo = evoId ? pokeById(evoId) : null;
+    const nx = nextRecapEvo(p);
     const scans = state.scans[code] || 0;
-    const canEvolve = evo && scans < POKE_ODDS.evolveScans;
+    const evoLine = nx ? ' Recapturas para evolucionar en ' + nx.target.name + ': ' : '';
+    const sprite = have.shiny ? pokeShinySprite(p.id) : pokeSprite(p.id);
     if (waitMs > 0) {
       const min = Math.ceil(waitMs / 60000);
-      queuePopup({ kind: 'normal', header: 'Ya estaba en tu Pokédex', img: have.shiny ? pokeShinySprite(p.id) : pokeSprite(p.id), title: p.name + (have.shiny ? ' shiny' : ''),
-        text: 'Podés volver a recapturarlo en ' + min + ' min' + (have.shiny ? '' : ', a ver si sale shiny') + (canEvolve ? ' (recapturas para evolucionar: ' + scans + ' de ' + POKE_ODDS.evolveScans + ')' : ''), muted: true });
+      queuePopup({ kind: 'normal', header: 'Ya estaba en tu Pokédex', img: sprite, title: p.name + (have.shiny ? ' shiny' : ''),
+        text: 'Podés volver a recapturarlo en ' + min + ' min.' + (nx ? evoLine + scans + ' de ' + nx.n + '.' : ''), muted: true });
     } else {
       state.lastTry[code] = Date.now();
-      state.scans[code] = scans + 1;
       const gotShiny = !have.shiny && shinyRoll(POKE_ODDS.rerollShiny);
       if (gotShiny) have.shiny = true;
-      if (canEvolve && scans + 1 >= POKE_ODDS.evolveScans) {
-        // Evolution: registers the evolved form (keeps the shine if the base one is shiny).
-        const already = state.caught[evo.code];
-        const wasShiny = !!(already && already.shiny);
-        const evoShiny = have.shiny || (already && already.shiny) || shinyRoll();
-        if (!already) register(evo, evoShiny); else already.shiny = evoShiny;
-        queuePopup({
-          kind: 'normal', header: '¿Qué? ¡' + p.name + ' está evolucionando!', img: have.shiny ? pokeShinySprite(p.id) : pokeSprite(p.id), title: p.name, text: '...', muted: true,
-          morphTo: {
-            header: '¡' + p.name + ' evolucionó en ' + evo.name + '!', img: evoShiny ? pokeShinySprite(evo.id) : pokeSprite(evo.id),
-            title: evo.name + (evoShiny ? ' shiny' : ''),
-            text: already ? (evoShiny && !wasShiny ? 'Ya lo tenías, ¡pero ahora es shiny!' : 'Ya lo tenías en tu Pokédex') : ptsText(evo, evoShiny)
-          },
-          button: '¡Genial!'
-        });
-      } else if (gotShiny) {
-        queuePopup({ kind: 'shiny', header: '¡Recaptura shiny!', img: pokeShinySprite(p.id), title: p.name + ' shiny',
-          text: '+' + POKE_POINTS.shinyBonus + ' puntos extra por el shiny' + (canEvolve ? '. Recapturas para evolucionar: ' + (scans + 1) + ' de ' + POKE_ODDS.evolveScans : '') });
+      if (nx && scans + 1 >= nx.n) {
+        state.scans[code] = 0;
+        evolvePopup(nx.from, nx.target, '¿Qué? ¡' + nx.from.name + ' está evolucionando!');
       } else {
-        queuePopup({ kind: 'normal', header: 'Recaptura', img: have.shiny ? pokeShinySprite(p.id) : pokeSprite(p.id), title: p.name + (have.shiny ? ' shiny' : ''),
-          text: (canEvolve ? 'Recapturas para evolucionar: ' + (scans + 1) + ' de ' + POKE_ODDS.evolveScans + '. ' : '') + (have.shiny ? '' : 'No salió shiny. ') + 'Volvé a intentar en ' + POKE_ODDS.rerollCooldownMin + ' min', muted: true });
+        if (nx) state.scans[code] = scans + 1;
+        if (gotShiny) {
+          queuePopup({ kind: 'shiny', header: '¡Recaptura shiny!', img: pokeShinySprite(p.id), title: p.name + ' shiny',
+            text: '+' + POKE_POINTS.shinyBonus + ' puntos extra por el shiny.' + (nx ? evoLine + (scans + 1) + ' de ' + nx.n + '.' : '') });
+        } else {
+          queuePopup({ kind: 'normal', header: 'Recaptura', img: sprite, title: p.name + (have.shiny ? ' shiny' : ''),
+            text: (nx ? evoLine.trim() + ' ' + (scans + 1) + ' de ' + nx.n + '. ' : '') + (have.shiny ? '' : 'No salió shiny. ') + 'Volvé a intentar en ' + POKE_ODDS.rerollCooldownMin + ' min', muted: true });
+        }
       }
     }
   }
@@ -578,9 +667,12 @@ function capture(code) {
   saveState();
   render();
   const after = computeScore();
-  if (after.fullTypes > before.fullTypes) {
-    setTimeout(() => toast((p.type === 'legendario' ? '¡Atrapaste a los 3 legendarios!' : '¡Completaste todos los de tipo ' + POKE_TYPES[p.type].name + '!') + ' +' + POKE_POINTS.fullType + ' puntos'), 400);
-  }
+  POKE_DEX_GROUPS.forEach(g => {
+    const b = before.perType[g], a = after.perType[g];
+    if (a.have === a.total && b.have < b.total) {
+      setTimeout(() => toast((g === 'legendario' ? '¡Atrapaste a los 3 legendarios!' : '¡Completaste el grupo ' + POKE_TYPES[g].name + '!') + ' +' + POKE_POINTS.fullType + ' puntos'), 400);
+    }
+  });
 }
 
 // =================== Name, hash, host view ===================

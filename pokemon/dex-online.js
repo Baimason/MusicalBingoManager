@@ -163,7 +163,7 @@
       myLost = {};
       const all = s.val() || {};
       Object.entries(all).forEach(([id, r]) => {
-        const p = pokeByCode(r.code);
+        const p = pokeByKey(r.code);
         if (r.status === 'lost') {
           myLost[id] = r;
           if (!state.seen['rk' + id]) {
@@ -205,7 +205,7 @@
     const snap = await Online.ref('rockets/' + id).get();
     const r = snap.val();
     if (!r) { toast('Esa Pokébola ya no existe'); return; }
-    const p = pokeByCode(r.code);
+    const p = pokeByKey(r.code);
     if (r.victimUid !== Online.uid) {
       queuePopup({ kind: 'normal', header: 'Esta Pokébola no es tuya', img: POKEBALL_IMG, title: 'Es de ' + r.victimName, text: 'Que la escanee ' + r.victimName + ' para recuperar su Pokémon', muted: true });
       return;
@@ -407,7 +407,7 @@
     if (typeBeats(mb.type, ma.type)) return 'b';
     return null;
   }
-  const monByCode = code => { const p = pokeByCode(code); return p ? { code, id: p.id, name: p.name, type: p.type } : null; };
+  const monByCode = code => { const p = pokeByKey(code); return p ? { code, id: p.id, name: p.name, type: p.type } : null; };
 
   function renderDuel() {
     const v = $('duelView');

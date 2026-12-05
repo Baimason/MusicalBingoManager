@@ -5,11 +5,11 @@
 <title>Control de Bingo Pokémon</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="pokemon-data.js?v=1796429542"></script>
+<script src="pokemon-data.js?v=1796437860"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script src="pokemon-online.js?v=1796429542"></script>
+<script src="pokemon-online.js?v=1796437860"></script>
 <style>
   :root {
     --cream: #FFFBF2;
@@ -322,7 +322,7 @@
         <div><span class="field-label">&nbsp;</span><span style="font-size:11px; color:#5A6B94;">QR para atrapar al Pokémon del cartón. Vacío = esquina inferior derecha</span></div>
       </div>
       <label style="display:flex; gap:8px; align-items:center; font-weight:bold; margin-top:4px;">
-        <input type="checkbox" id="dexQrInput" checked style="width:auto; margin:0;">
+        <input type="checkbox" id="dexQrInput" style="width:auto; margin:0;">
         Agregar QR para abrir la Pokédex
       </label>
       <div class="row4" style="margin-top:8px;">
@@ -1230,7 +1230,7 @@ function useBuiltinTemplate(src) {
     document.getElementById('gy0').value = 330;
   };
   img.onerror = () => alert('No se pudo cargar la plantilla incluida.');
-  img.src = src + '?v=2';
+  img.src = src + '?v=3';
 }
 ['useBuiltinTemplateBtn', 'useRetroTemplateBtn', 'usePixelTemplateBtn'].forEach(id => {
   const b = document.getElementById(id);
@@ -1470,6 +1470,7 @@ document.getElementById('generateCardsBtn').onclick = async () => {
       const poke = pokeForCard(i + 1);
       drawCard(canvas, i + 1, cardSongs, pokeImgs[i], gx0, gy0, gx1, gy1, lightenHex(POKE_TYPES[poke.type].color, 0.55));
       drawCardQR(canvas, poke);
+      drawTeamSymbol(canvas, i + 1);
     } else {
       const sticker = stickerSeq.length ? stickerSeq[i] : null;
       drawCard(canvas, i + 1, cardSongs, sticker, gx0, gy0, gx1, gy1);
@@ -1490,7 +1491,7 @@ document.getElementById('generateCardsBtn').onclick = async () => {
   btn.disabled = false;
 };
 </script>
-<script src="pokemon-control.js?v=1796429542"></script>
-<script src="control-online.js?v=1796435659"></script>
+<script src="pokemon-control.js?v=1796437860"></script>
+<script src="control-online.js?v=1796437860"></script>
 </body>
 </html>
