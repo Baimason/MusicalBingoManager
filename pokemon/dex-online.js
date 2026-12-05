@@ -335,7 +335,9 @@
     const boss = raidBoss(raid.bossKey);
     let mons = myMons();
     if (!mons.length) mons = [{ code: 'eevee', id: 133, name: 'Eevee prestado', type: null, shiny: false }];
-    mons = mons.map(m => Object.assign(m, { mult: raidMultiplier(m.type, boss.type) * (m.shiny ? 1.25 : 1) })).sort((a, b) => b.mult - a.mult);
+    // Legendaries use their element against the boss, never below their usual x1.5.
+    const baseMult = m => m.type === 'legendario' && m.dtype ? Math.max(1.5, raidMultiplier(m.dtype, boss.type)) : raidMultiplier(m.type, boss.type);
+    mons = mons.map(m => Object.assign(m, { mult: baseMult(m) * (m.shiny ? 1.25 : 1) })).sort((a, b) => b.mult - a.mult);
     const v = $('raidView');
     v.innerHTML = '<button class="close" id="raidClose">Cerrar</button><h2>¿Con quién vas a pelear?</h2>' +
       '<div class="sub">Contra ' + esc(boss.name) + (boss.type ? ' (tipo ' + POKE_TYPES[boss.type].name + ')' : ', que no tiene debilidad') + '. Los de arriba le pegan más.</div>' +
