@@ -803,7 +803,7 @@ function showHostView() {
   const rocket = (window.onlineBonusDetail && window.onlineBonusDetail.rocket) || 0;
   let html = monBox('Más capturado', fav, fav ? 'capturado ' + st.caps[fav] + (st.caps[fav] === 1 ? ' vez' : ' veces') : '', 'Todavía nada') +
     monBox('Estrella de combate', star, star ? st.monWins[star] + (st.monWins[star] === 1 ? ' ronda ganada' : ' rondas ganadas') : '', 'Sin rondas ganadas');
-  html += '<div class="tc-box"><div class="k">Duelos</div><div class="v">' + st.duelW + ' ganados</div><div class="n">' + (duels ? st.duelL + (st.duelL === 1 ? ' perdido, ' : ' perdidos, ') + st.duelD + (st.duelD === 1 ? ' empate' : ' empates') : 'Ninguno todavía') + '</div></div>';
+  html += '<div class="tc-box"><div class="k">Duelos</div><div class="v">' + st.duelW + (st.duelW === 1 ? ' ganado' : ' ganados') + '</div><div class="n">' + (duels ? st.duelL + (st.duelL === 1 ? ' perdido, ' : ' perdidos, ') + st.duelD + (st.duelD === 1 ? ' empate' : ' empates') : 'Ninguno todavía') + '</div></div>';
   html += '<div class="tc-box"><div class="k">Raids</div><div class="v">' + st.raids + '</div><div class="n">' + (st.lastHits ? st.lastHits + ' golpe' + (st.lastHits > 1 ? 's' : '') + ' final' + (st.lastHits > 1 ? 'es' : '') : 'peleadas') + '</div></div>';
   if (rocket) html += '<div class="tc-box wide"><div class="k">Buenas acciones</div><div class="n">Devolviste ' + Math.round(rocket / ONLINE_POINTS.rocketReturn) + ' Pokébola' + (rocket / ONLINE_POINTS.rocketReturn > 1 ? 's' : '') + ' robada' + (rocket / ONLINE_POINTS.rocketReturn > 1 ? 's' : '') + ' por el Team Rocket</div></div>';
   document.getElementById('tcGrid').innerHTML = html;
