@@ -402,6 +402,12 @@
       <div class="note">Tiene que ser la dirección de GitHub Pages donde esté publicado este branch. Si cambiás esta URL, hay que volver a imprimir cartones y sueltos.</div>
       <button id="pokeSaveBtn" style="margin-top:10px;">Guardar ajustes</button>
       <button id="onlineResetBtn" style="margin-top:16px; background:#eee;">Borrar todo lo online (empezar evento nuevo)</button>
+      <span class="field-label" style="margin-top:18px;">Respaldo para usar el bingo en otra computadora</span>
+      <div class="note">Guarda las canciones y su orden (el que está impreso en los cartones), la playlist, lo que ya sonó y los ajustes. Descargalo acá y cargalo en la otra computadora.</div>
+      <button id="backupDownloadBtn" type="button">Descargar respaldo</button>
+      <button id="backupLoadBtn" type="button">Cargar respaldo</button>
+      <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none">
+      <div class="note" id="backupStatus"></div>
     </div>
 
     <button id="pokeScreenBackBtn" style="background:#eee;">Volver la pantalla al bingo</button>
@@ -1126,6 +1132,38 @@ document.getElementById('cardsToggle').onclick = () => {
 };
 document.getElementById('closeCardsBtn').onclick = () => {
   document.getElementById('cardsOverlay').classList.add('hidden');
+};
+
+// Backup: every localStorage key of this Pokémon panel, as one JSON file to move the event to another computer.
+const BACKUP_PREFIX = 'bingo_pokemon_';
+document.getElementById('backupDownloadBtn').onclick = () => {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(BACKUP_PREFIX)) data[k] = localStorage.getItem(k); }
+  const blob = new Blob([JSON.stringify({ app: 'bingo-pokemon', saved: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'respaldo_bingo_pokemon_' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const songs = JSON.parse(data[SONGS_KEY] || '[]');
+  document.getElementById('backupStatus').textContent = 'Respaldo descargado: ' + Object.keys(data).length + ' datos guardados, ' + songs.length + ' canciones.';
+};
+document.getElementById('backupLoadBtn').onclick = () => document.getElementById('backupFileInput').click();
+document.getElementById('backupFileInput').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const st = document.getElementById('backupStatus');
+  try {
+    const j = JSON.parse(await f.text());
+    if (j.app !== 'bingo-pokemon' || !j.data) throw new Error('no es un respaldo de este bingo');
+    const keys = Object.keys(j.data).filter(k => k.startsWith(BACKUP_PREFIX));
+    keys.forEach(k => localStorage.setItem(k, j.data[k]));
+    const songs = JSON.parse(j.data[SONGS_KEY] || '[]');
+    st.textContent = 'Respaldo cargado: ' + songs.length + ' canciones. Recargando...';
+    setTimeout(() => location.reload(), 1200);
+  } catch (err) {
+    st.textContent = 'No se pudo cargar: ' + err.message;
+  }
+  e.target.value = '';
 };
 
 document.getElementById('downloadGuideBtn').onclick = () => {
