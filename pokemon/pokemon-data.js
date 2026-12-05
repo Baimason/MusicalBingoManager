@@ -169,6 +169,7 @@ Object.assign(POKE_ODDS, {
   evolveScans: 3,        // successful re-captures (each after the cooldown) needed to evolve
   eggHatchMin: 15,       // minutes until an egg hatches
   eggShiny: 8,           // shiny odds for a hatched Pokémon
+  eggSpecial: 10,        // an egg hatches Lapras or Eevee (the only way besides their loose card)
   missingnoBoostMin: 10, // minutes of boosted shiny odds after finding MissingNo
   missingnoShinyDiv: 3,  // shiny odds are divided by this while boosted (1/25 becomes 1/8)
   fluteMin: 5,           // minutes the Snorlax QR stays valid on the TV

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#C0262D">
 <title>Pokédex del Bingo</title>
-<script src="pokemon-data.js?v=1796437860"></script>
+<script src="pokemon-data.js?v=1796438508"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -168,7 +168,7 @@
 </div>
 
 <div class="toast hidden" id="toast"></div>
-<script src="dex-online.js?v=1796438352" defer></script>
+<script src="dex-online.js?v=1796438508" defer></script>
 
 <script>
 // ?slot=x keeps a separate Pokédex in the same browser (testing several players in one browser).
@@ -464,28 +464,37 @@ function codeKind(code) {
 }
 
 function pickHatch() {
-  const pool = POKEMON.filter(x => !x.rare && x.where !== 'evo' && !state.caught[x.code]);
-  const all = POKEMON.filter(x => !x.rare && x.where !== 'evo');
+  const normal = x => !x.rare && x.where !== 'evo' && !EGG_SPECIAL_IDS.includes(x.id);
+  const pool = POKEMON.filter(x => normal(x) && !state.caught[x.code]);
+  const all = POKEMON.filter(normal);
   const list = pool.length ? pool : all;
   return list[Math.floor(Math.random() * list.length)];
 }
+
+// Lapras and Eevee only come out of eggs as a special surprise (1 in POKE_ODDS.eggSpecial).
+const EGG_SPECIAL_IDS = [131, 133];
 
 function checkEggs() {
   let changed = false;
   Object.keys(state.eggs).forEach(k => {
     const e = state.eggs[k];
     if (e.hatched || Date.now() < e.t + POKE_ODDS.eggHatchMin * 60000) return;
-    const p = pickHatch();
+    const special = roll(POKE_ODDS.eggSpecial || 10);
+    const p = special ? pokeById(EGG_SPECIAL_IDS[Math.floor(Math.random() * EGG_SPECIAL_IDS.length)]) : pickHatch();
     const shiny = shinyRoll(POKE_ODDS.eggShiny);
     const already = state.caught[p.code];
     if (!already) register(p, shiny); else if (shiny) already.shiny = true;
+    const extraEevee = p.id === EEVEE_ID && already && !eeveeReady();
+    if (p.id === EEVEE_ID) state.eeveeReady = true;
     e.hatched = { id: p.id, shiny };
     changed = true;
     queuePopup({
       kind: 'normal', header: '¡Oh! ¡El huevo se está moviendo!', img: EGG_IMG, title: 'Huevo', text: '...', muted: true,
       morphTo: {
-        header: shiny ? '¡Salió un shiny del huevo!' : '¡Nació un Pokémon!', img: shiny ? pokeShinySprite(p.id) : pokeSprite(p.id),
-        title: p.name + (shiny ? ' shiny' : ''), text: already ? (shiny ? 'Ya lo tenías, ¡pero ahora es shiny!' : 'Ya lo tenías en tu Pokédex') : ptsText(p, shiny)
+        header: special ? '¡Era un huevo especial!' : shiny ? '¡Salió un shiny del huevo!' : '¡Nació un Pokémon!', img: shiny ? pokeShinySprite(p.id) : pokeSprite(p.id),
+        title: p.name + (shiny ? ' shiny' : ''),
+        text: extraEevee ? 'Un Eevee extra: ya le podés dar otra piedra evolutiva' + (shiny ? ', ¡y es shiny!' : '')
+          : already ? (shiny ? 'Ya lo tenías, ¡pero ahora es shiny!' : 'Ya lo tenías en tu Pokédex') : ptsText(p, shiny)
       },
       button: '¡Bienvenido!'
     });
