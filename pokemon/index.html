@@ -163,6 +163,7 @@
   }
   .topbar h1, .pk-title { color: var(--gold); -webkit-text-stroke: 2px var(--poke-blue); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--poke-blue); letter-spacing: 1px; font-weight: 900; }
   .topbar h1 { font-size: 30px; }
+  #backupStatus:empty { display: none; }
 </style>
 </head>
 <body>
@@ -245,6 +246,13 @@
 
     <h3 class="step-title">4. Guardar</h3>
     <button id="saveSongsBtn">Guardar lista y renumerar tablero</button>
+
+    <h3 class="step-title">5. Respaldo para usar el bingo en otra computadora</h3>
+    <div class="note">Guarda las canciones y su orden (el que está impreso en los cartones), la playlist, lo que ya sonó y los ajustes del bingo. Descargalo acá y tocá "Cargar respaldo" en la otra computadora.</div>
+    <button id="backupDownloadBtn" type="button">Descargar respaldo</button>
+    <button id="backupLoadBtn" type="button">Cargar respaldo</button>
+    <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none">
+    <div class="note" id="backupStatus"></div>
 
     <div class="note">
       Poné la playlist en <b>"No listado"</b>, si queda en Privado no va a cargar.
@@ -402,12 +410,6 @@
       <div class="note">Tiene que ser la dirección de GitHub Pages donde esté publicado este branch. Si cambiás esta URL, hay que volver a imprimir cartones y sueltos.</div>
       <button id="pokeSaveBtn" style="margin-top:10px;">Guardar ajustes</button>
       <button id="onlineResetBtn" style="margin-top:16px; background:#eee;">Borrar todo lo online (empezar evento nuevo)</button>
-      <span class="field-label" style="margin-top:18px;">Respaldo para usar el bingo en otra computadora</span>
-      <div class="note">Guarda las canciones y su orden (el que está impreso en los cartones), la playlist, lo que ya sonó y los ajustes. Descargalo acá y cargalo en la otra computadora.</div>
-      <button id="backupDownloadBtn" type="button">Descargar respaldo</button>
-      <button id="backupLoadBtn" type="button">Cargar respaldo</button>
-      <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none">
-      <div class="note" id="backupStatus"></div>
     </div>
 
     <button id="pokeScreenBackBtn" style="background:#eee;">Volver la pantalla al bingo</button>
