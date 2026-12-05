@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#C0262D">
 <title>Pokédex del Bingo</title>
-<script src="pokemon-data.js?v=1796440152"></script>
+<script src="pokemon-data.js?v=1796440831"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -59,6 +59,9 @@
   .modal { background: var(--cream); border: 4px solid var(--outline); border-radius: 20px; padding: 20px; width: 100%; max-width: 420px; text-align: center; position: relative; overflow: hidden; }
   .modal h2 { margin: 0 0 6px; }
   .modal p { margin: 6px 0 14px; color: #5a4f40; }
+  .avatar-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; max-height: 32vh; overflow-y: auto; margin-bottom: 12px; padding: 4px; background: #fff; border: 3px solid var(--outline); border-radius: 12px; }
+  .avatar-grid img { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border-radius: 8px; border: 3px solid transparent; }
+  .avatar-grid img.sel { border-color: #E3350D; background: #FFE9A8; }
   .modal input { width: 100%; font-size: 18px; padding: 12px; border: 3px solid var(--outline); border-radius: 12px; margin-bottom: 12px; font-family: inherit; }
 
   .modal.shiny-modal { background: radial-gradient(circle at 50% 35%, #FFFDF0, #FFE9A0 70%, #F6D45A); border-color: #B8860B; }
@@ -78,6 +81,7 @@
   #hostView > button { margin-top: 18px; background: white; }
   .tc { width: 100%; max-width: 420px; background: #FFFDF5; border: 4px solid var(--outline); border-radius: 20px; padding: 16px; box-shadow: 0 6px 0 rgba(0,0,0,.2); }
   .tc-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 3px solid var(--outline); padding-bottom: 10px; }
+  .tc-avatar { width: 72px; height: 72px; image-rendering: pixelated; background: #FFE9A8; border: 3px solid var(--outline); border-radius: 14px; }
   .tc-label { font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #C62828; }
   .tc-name { font-size: 28px; font-weight: 900; line-height: 1.1; word-break: break-word; }
   .tc-pts { text-align: center; background: #C62828; color: white; border-radius: 14px; padding: 6px 12px; min-width: 76px; }
@@ -146,7 +150,7 @@
   <div class="grid" id="grid"></div>
 
   <div style="height:20px"></div>
-  <button class="muted-link" id="btnChangeName">Cambiar mi nombre</button>
+  <button class="muted-link" id="btnChangeName">Cambiar mi nombre y entrenador</button>
   <button class="muted-link" id="btnReset">Borrar todo el progreso de este teléfono</button>
 </main>
 
@@ -155,6 +159,8 @@
     <h2>¡Hola, entrenador!</h2>
     <p>¿Cómo te llamás? Es el nombre que va a salir en la pantalla.</p>
     <input type="text" id="nameInput" maxlength="20" placeholder="Tu nombre" autocomplete="off">
+    <p style="margin:4px 0 6px">Elegí tu entrenador:</p>
+    <div class="avatar-grid" id="avatarGrid"></div>
     <button class="btn-full" id="btnNameOk">Empezar</button>
   </div>
 </div>
@@ -175,7 +181,7 @@
 
 <div id="hostView" class="hidden">
   <div class="tc">
-    <div class="tc-head"><div><div class="tc-label" id="tcRegion">Ficha de entrenador</div><div class="tc-name" id="hvName"></div></div>
+    <div class="tc-head"><img class="tc-avatar" id="tcAvatar" alt=""><div style="flex:1"><div class="tc-label" id="tcRegion">Ficha de entrenador</div><div class="tc-name" id="hvName"></div></div>
       <div class="tc-pts"><span id="hvPts"></span><small>puntos</small></div></div>
     <div class="tc-sub" id="hvSub"></div>
     <div class="tc-grid" id="tcGrid"></div>
@@ -186,7 +192,7 @@
 </div>
 
 <div class="toast hidden" id="toast"></div>
-<script src="dex-online.js?v=1796440152" defer></script>
+<script src="dex-online.js?v=1796440831" defer></script>
 
 <script>
 // ?slot=x keeps a separate Pokédex in the same browser (testing several players in one browser).
@@ -199,7 +205,7 @@ function loadState() {
     if (s && typeof s === 'object') {
       return { name: s.name || '', caught: s.caught || {}, ditto: s.ditto || null, lastTry: s.lastTry || {}, pending: s.pending || null,
         scans: s.scans || {}, eggs: s.eggs || {}, missingno: s.missingno || null, boostUntil: s.boostUntil || 0, snorlax: s.snorlax || null,
-        raidMons: s.raidMons || {}, seen: s.seen || {}, bag: s.bag || {}, stonesSeen: s.stonesSeen || {}, eeveeReady: s.eeveeReady,
+        raidMons: s.raidMons || {}, seen: s.seen || {}, bag: s.bag || {}, stonesSeen: s.stonesSeen || {}, eeveeReady: s.eeveeReady, avatar: s.avatar || '',
         stats: Object.assign(emptyStats(), s.stats || {}) };
     }
   } catch (e) {}
@@ -744,7 +750,15 @@ function capture(code) {
 
 // =================== Name, hash, host view ===================
 
+let avatarPick = '';
+function renderAvatarGrid() {
+  const g = document.getElementById('avatarGrid');
+  g.innerHTML = TRAINER_AVATARS.map(k => '<img data-k="' + k + '" class="' + (k === avatarPick ? 'sel' : '') + '" src="' + trainerSprite(k) + '" alt="">').join('');
+  g.querySelectorAll('img').forEach(im => im.onclick = () => { avatarPick = im.dataset.k; renderAvatarGrid(); });
+}
 function showNamePrompt() {
+  avatarPick = state.avatar || TRAINER_AVATARS[Math.floor(Math.random() * 16)];
+  renderAvatarGrid();
   document.getElementById('nameInput').value = state.name || '';
   document.getElementById('nameOverlay').classList.remove('hidden');
   setTimeout(() => document.getElementById('nameInput').focus(), 100);
@@ -754,6 +768,7 @@ document.getElementById('btnNameOk').onclick = () => {
   const n = document.getElementById('nameInput').value.trim();
   if (!n) { document.getElementById('nameInput').focus(); return; }
   state.name = n.slice(0, 20);
+  state.avatar = avatarPick;
   saveState();
   document.getElementById('nameOverlay').classList.add('hidden');
   render();
@@ -790,6 +805,7 @@ function showHostView() {
   const region = (localStorage.getItem('pokedex_region') || '').trim();
   document.getElementById('tcRegion').textContent = region ? 'Entrenador de ' + region : 'Ficha de entrenador';
   document.getElementById('hvName').textContent = state.name || 'Entrenador';
+  document.getElementById('tcAvatar').src = trainerSprite(state.avatar);
   document.getElementById('hvPts').textContent = sc.pts + onlineBonus;
   document.getElementById('hvSub').textContent = sc.count + ' de ' + POKEMON.length + ' Pokémon' + (sc.shinies ? '  ·  ' + sc.shinies + ' shiny' : '') + (sc.fullTypes ? '  ·  ' + sc.fullTypes + ' grupo' + (sc.fullTypes > 1 ? 's' : '') + ' completo' + (sc.fullTypes > 1 ? 's' : '') : '');
   const top = obj => { let best = null; Object.keys(obj || {}).forEach(k => { if (pokeByKey(k) && (!best || obj[k] > obj[best])) best = k; }); return best; };
@@ -831,7 +847,9 @@ document.getElementById('btnHostClose').onclick = () => document.getElementById(
 document.getElementById('btnChangeName').onclick = showNamePrompt;
 document.getElementById('btnReset').onclick = () => {
   if (confirm('¿Borrar todos los Pokémon registrados en este teléfono?') && confirm('¿Seguro? No se puede deshacer.')) {
+    const av = state.avatar;
     state = emptyState(state.name);
+    state.avatar = av;
     saveState();
     render();
   }

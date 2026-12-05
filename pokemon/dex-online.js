@@ -48,6 +48,79 @@
   .team-mini img { width: 56px; height: 56px; object-fit: contain; background: rgba(255,255,255,.12); border-radius: 10px; }
   .team-mini img.used { opacity: .25; }
   .fullview button.big { margin-top: 12px; background: #FFCB05; min-width: 200px; }
+  .pk-title { font-weight: 900; color: #FFCB05; -webkit-text-stroke: 6px #2A75BB; paint-order: stroke fill; text-shadow: 3px 4px 0 #13204A; letter-spacing: .5px; text-align: center; font-size: 30px; line-height: 1.15; }
+  .fullview h2.pk-title { font-size: 30px; margin: 8px 0 6px; }
+  .pk-title.round-ask { font-size: 34px; margin-top: 8px; }
+  .pk-title.big-end { font-size: 36px; animation: pkpop2 .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pkpop2 { 0% { transform: scale(.3); } 100% { transform: scale(1); } }
+  .duel-top { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 460px; gap: 6px; margin-top: 34px; }
+  .tchip { display: flex; align-items: center; gap: 6px; background: #2A75BB; border: 3px solid white; border-radius: 14px; padding: 3px 10px 3px 3px; max-width: 42%; }
+  .tchip.right { flex-direction: row-reverse; padding: 3px 3px 3px 10px; background: #C0262D; }
+  .tchip img { width: 44px; height: 44px; image-rendering: pixelated; background: rgba(255,255,255,.85); border-radius: 10px; }
+  .tchip span { font-weight: 900; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score { font-size: 34px; font-weight: 900; color: #FFCB05; -webkit-text-stroke: 4px #13204A; paint-order: stroke fill; }
+  .mini-vs { font-size: 26px; font-weight: 900; font-style: italic; color: #FF9A1F; -webkit-text-stroke: 4px #13204A; paint-order: stroke fill; }
+  .team-label { margin: 12px 0 4px !important; font-weight: bold; }
+  .team-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 460px; }
+  .team-row .tm { width: 62px; background: rgba(255,255,255,.14); border-radius: 12px; padding: 3px; text-align: center; transition: opacity .3s; }
+  .team-row.rival .tm { background: rgba(255,90,90,.22); }
+  .team-row .tm img { width: 54px; height: 54px; object-fit: contain; display: block; margin: 0 auto; }
+  .team-row .tm.used { opacity: .25; filter: grayscale(1); }
+  .team-row .ty { display: block; font-size: 9px; font-weight: bold; color: #13204A; border-radius: 6px; padding: 1px 0; }
+  .type-help { font-size: 12px; background: rgba(255,255,255,.1); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; max-width: 460px; text-align: center; color: #E6ECFA; line-height: 1.4; }
+  .vs-row .side.lost img { filter: grayscale(1) brightness(.7); }
+  .round-res { font-size: 20px; font-weight: 900; text-align: center; margin-bottom: 4px; }
+  .round-res.good { color: #7CFC9A; } .round-res.bad { color: #FF8A80; }
+
+  #duelFx { position: fixed; inset: 0; z-index: 60; overflow: hidden; color: white; }
+  #duelFx .fx-skip { position: absolute; bottom: 18px; width: 100%; text-align: center; font-size: 12px; opacity: .55; }
+  /* VS intro */
+  .fx-intro { background: #0B1230; }
+  .fx-intro .vs-band { position: absolute; left: -10%; width: 120%; height: 30%; display: flex; align-items: center; gap: 14px; padding: 0 16%; box-sizing: border-box; border-top: 5px solid white; border-bottom: 5px solid white; }
+  .fx-intro .vs-band.left { top: 18%; background: linear-gradient(90deg, #0E3C8C, #2A75BB 60%, #5DB6FF); transform: skewY(-4deg); animation: bandL .45s cubic-bezier(.2,.9,.3,1) both; }
+  .fx-intro .vs-band.right { top: 54%; background: linear-gradient(270deg, #7A0F14, #C0262D 60%, #FF6B5E); transform: skewY(-4deg); flex-direction: row-reverse; animation: bandR .45s cubic-bezier(.2,.9,.3,1) .15s both; }
+  .fx-intro .vs-band img { width: 31vw; max-width: 150px; image-rendering: pixelated; transform: skewY(4deg); filter: drop-shadow(4px 4px 0 rgba(0,0,0,.35)); }
+  .fx-intro .vs-band span { font-size: 9vw; font-weight: 900; transform: skewY(4deg); text-shadow: 3px 3px 0 #0B1230; max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fx-intro .vs-text { position: absolute; top: 50%; left: 50%; font-size: 30vw; font-weight: 900; font-style: italic; color: #FFB300; -webkit-text-stroke: 10px #13204A; paint-order: stroke fill; text-shadow: 6px 8px 0 #E3350D; transform: translate(-50%, -54%); animation: vsSlam .5s cubic-bezier(.3,1.8,.5,1) .55s both, vsShake .3s 1.05s; }
+  @keyframes bandL { from { transform: translateX(-110%) skewY(-4deg); } to { transform: translateX(0) skewY(-4deg); } }
+  @keyframes bandR { from { transform: translateX(110%) skewY(-4deg); } to { transform: translateX(0) skewY(-4deg); } }
+  @keyframes vsSlam { from { transform: translate(-50%, -54%) scale(3.5) rotate(-12deg); opacity: 0; } to { transform: translate(-50%, -54%) scale(1) rotate(0); opacity: 1; } }
+  @keyframes vsShake { 0%,100% { margin-left: 0; } 25% { margin-left: -10px; } 75% { margin-left: 10px; } }
+  /* Round battle */
+  .fx-battle { background: linear-gradient(180deg, #8FD3FF 0%, #CFEFFF 45%, #9BD67A 46%, #6DB84E 100%); }
+  .fx-battle .fx-round { position: absolute; top: 4%; width: 100%; text-align: center; font-size: 26px; font-weight: 900; color: white; -webkit-text-stroke: 5px #13204A; paint-order: stroke fill; }
+  .fx-mon { position: absolute; width: 46vw; max-width: 230px; text-align: center; }
+  .fx-mon img { width: 100%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 10px 0 rgba(0,0,0,.18)); }
+  .fx-mon b { display: inline-block; background: white; color: #13204A; border: 3px solid #13204A; border-radius: 10px; padding: 2px 10px; font-size: 16px; }
+  .fx-mon.rival { top: 11%; right: 4%; animation: inR .6s ease-out both; }
+  .fx-mon.mine { top: 41%; left: 4%; animation: inL .6s ease-out both; }
+  .fx-mon.rival .atk { animation: atkR .35s ease-in 1s both; }
+  .fx-mon.mine .atk { animation: atkL .35s ease-in 1s both; }
+  .fx-mon.loses img { animation: hurt .5s 1.4s both, faint .6s ease-in 2s forwards; }
+  .fx-mon.wins img { animation: cheer .5s 2s 2 both; }
+  @keyframes inR { from { transform: translateX(120%); } to { transform: translateX(0); } }
+  @keyframes inL { from { transform: translateX(-120%); } to { transform: translateX(0); } }
+  @keyframes atkR { 0% { transform: translate(0,0); } 50% { transform: translate(-28vw, 18vh) scale(1.08); } 100% { transform: translate(0,0); } }
+  @keyframes atkL { 0% { transform: translate(0,0); } 50% { transform: translate(28vw, -18vh) scale(1.08); } 100% { transform: translate(0,0); } }
+  @keyframes hurt { 0%,100% { transform: translateX(0); filter: none; } 20%,60% { transform: translateX(-12px); filter: brightness(3); } 40%,80% { transform: translateX(12px); filter: none; } }
+  @keyframes faint { to { transform: translateY(40%) scaleY(.4); opacity: 0; filter: grayscale(1); } }
+  @keyframes cheer { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-22px); } }
+  .fx-flash { position: absolute; inset: 0; background: white; opacity: 0; animation: flash .45s 1.25s; pointer-events: none; }
+  @keyframes flash { 0% { opacity: 0; } 30% { opacity: .95; } 100% { opacity: 0; } }
+  .fx-banner { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; padding: 0 12px; animation: bannerIn .45s cubic-bezier(.3,1.7,.5,1) 2.1s both; }
+  .fx-banner .pk-title { font-size: 44px; }
+  .fx-small { font-size: 17px; font-weight: 900; color: white; -webkit-text-stroke: 4px #13204A; paint-order: stroke fill; margin-top: 4px; }
+  .fx-who { display: inline-block; margin-top: 10px; font-size: 22px; font-weight: 900; padding: 6px 16px; border-radius: 14px; border: 3px solid #13204A; color: #13204A; }
+  .fx-who.good { background: #7CFC9A; } .fx-who.bad { background: #FF8A80; }
+  @keyframes bannerIn { from { transform: scale(2.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  /* Final result */
+  .fx-finish { display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #2A75BB, #0B1230 75%); }
+  .fx-finish.bad, .fx-end.bad { }
+  .fx-end { text-align: center; padding: 20px; animation: bannerIn .5s cubic-bezier(.3,1.7,.5,1) both; }
+  .fx-end img { width: 48vw; max-width: 220px; image-rendering: pixelated; animation: cheer .6s .5s 3; }
+  .fx-end .pk-title { font-size: 42px; margin-top: 8px; }
+  .fx-end.good::before { content: ''; position: fixed; inset: -50%; background: repeating-conic-gradient(rgba(255,203,5,.16) 0 10deg, transparent 10deg 20deg); animation: spin 8s linear infinite; z-index: -1; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .lost-list { width: 100%; max-width: 420px; }
   .lost-list .item { background: rgba(255,255,255,.1); border-radius: 12px; padding: 10px; margin: 6px 0; display: flex; align-items: center; gap: 10px; }
   .lost-list .item b { flex: 1; }
@@ -107,7 +180,7 @@
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
       Online.ref('players/' + Online.uid).update({
-        name: state.name, pts: sc.pts, count: sc.count, shinies: sc.shinies, seen: firebase.database.ServerValue.TIMESTAMP
+        name: state.name, avatar: state.avatar || 'red', pts: sc.pts, count: sc.count, shinies: sc.shinies, seen: firebase.database.ServerValue.TIMESTAMP
       });
     }, 800);
   };
@@ -386,7 +459,7 @@
   // Rooms use a 6 digit code. A code is reused once its old duel is finished or older than 30 minutes.
   async function createDuel() {
     if (!needThree()) return;
-    const mine = { a: { uid: Online.uid, name: state.name }, status: 'waiting', t: Online.now() };
+    const mine = { a: { uid: Online.uid, name: state.name, avatar: state.avatar || 'red' }, status: 'waiting', t: Online.now() };
     for (let tries = 0; tries < 8; tries++) {
       const code = String(Math.floor(100000 + Math.random() * 900000));
       const res = await Online.ref('duels/' + code).transaction(d =>
@@ -423,7 +496,7 @@
     if (d.b && d.b.uid === Online.uid) { openDuel(id, 'b'); return; }
     if (d.status !== 'waiting') { toast('Ese duelo ya empezó con otra persona'); return; }
     if (!needThree()) return;
-    const res = await ref.child('b').transaction(b => b ? undefined : { uid: Online.uid, name: state.name });
+    const res = await ref.child('b').transaction(b => b ? undefined : { uid: Online.uid, name: state.name, avatar: state.avatar || 'red' });
     if (!res.committed) { toast('Alguien se te adelantó en ese duelo'); return; }
     await ref.update({ status: 'picking' });
     openDuel(id, 'b');
@@ -431,7 +504,7 @@
 
   function openDuel(id, side) {
     if (duelId) Online.ref('duels/' + duelId).off();
-    duelId = id; duelSide = side; duelPick = [];
+    duelId = id; duelSide = side; duelPick = []; fxRounds = -1; fxIntro = false; fxEnd = false;
     Online.ref('duels/' + id).on('value', s => { duel = s.val(); renderDuel(); });
   }
 
@@ -440,6 +513,7 @@
     if (duelId) Online.ref('duels/' + duelId).off();
     duelId = null; duel = null;
     $('duelView').classList.add('hidden');
+    clearFx();
   }
 
   const other = s => s === 'a' ? 'b' : 'a';
@@ -453,95 +527,171 @@
     if (power(ma) !== power(mb)) return { w: power(ma) > power(mb) ? 'a' : 'b', why: 'fuerza' };
     return { w: coin(seed) ? 'a' : 'b', why: 'suerte' };
   }
-  const monByCode = code => { const p = pokeByKey(code); return p ? { code, id: p.id, name: p.name, type: p.duelType || p.type, rare: !!p.rare, evo: p.where === 'evo' } : null; };
+  // Team entries are Pokémon codes, with a trailing * when that Pokémon is shiny for its owner.
+  const monByCode = entry => {
+    const shiny = /\*$/.test(entry), code = entry.replace(/\*$/, ''), p = pokeByKey(code);
+    return p ? { code, entry, id: p.id, name: p.name, type: p.duelType || p.type, rare: !!p.rare, evo: p.where === 'evo', shiny } : null;
+  };
+  const monImg = m => m.shiny ? pokeShinySprite(m.id) : pokeSprite(m.id);
+  const TEAM_MAX = 6, ROUNDS = 3;
+
+  // ----- Animations (overlay above the duel view, queued so nothing overlaps) -----
+  let fxQueue = Promise.resolve(), fxRounds = -1, fxIntro = false, fxEnd = false, fxSkip = null;
+  function clearFx() { const f = $('duelFx'); if (f) f.remove(); }
+  function playFx(html, ms, cls) {
+    fxQueue = fxQueue.then(() => new Promise(res => {
+      clearFx();
+      const f = document.createElement('div');
+      f.id = 'duelFx'; f.className = cls; f.innerHTML = html + '<div class="fx-skip">tocá para seguir</div>';
+      document.body.appendChild(f);
+      let done = false;
+      const end = () => { if (done) return; done = true; f.remove(); res(); };
+      f.onclick = end;
+      setTimeout(end, ms);
+    }));
+  }
+  function introFx(me, rival) {
+    playFx('<div class="vs-band left"><img src="' + trainerSprite(me.avatar) + '"><span>' + esc(me.name) + '</span></div>' +
+      '<div class="vs-band right"><img src="' + trainerSprite(rival.avatar) + '"><span>' + esc(rival.name) + '</span></div>' +
+      '<div class="vs-text">VS</div>', 2800, 'fx-intro');
+  }
+  function roundFx(n, mine, theirs, iWon, why) {
+    const win = iWon ? mine : theirs, lose = iWon ? theirs : mine;
+    const big = why === 'tipo' ? '¡Súper eficaz!' : why === 'fuerza' ? '¡Más fuerte!' : '¡Golpe de suerte!';
+    const small = why === 'tipo' ? POKE_TYPES[win.type].name + ' le gana a ' + POKE_TYPES[lose.type].name
+      : why === 'fuerza' ? win.name + ' tiene más poder' : 'Nadie tenía ventaja';
+    playFx('<div class="fx-round">Ronda ' + n + '</div>' +
+      '<div class="fx-mon rival ' + (iWon ? 'loses' : 'wins') + '"><div class="atk"><img src="' + monImg(theirs) + '"><b>' + esc(theirs.name) + '</b></div></div>' +
+      '<div class="fx-mon mine ' + (iWon ? 'wins' : 'loses') + '"><div class="atk"><img src="' + monImg(mine) + '"><b>' + esc(mine.name) + '</b></div></div>' +
+      '<div class="fx-flash"></div>' +
+      '<div class="fx-banner"><div class="pk-title">' + big + '</div><div class="fx-small">' + esc(small) + '</div>' +
+      '<div class="fx-who ' + (iWon ? 'good' : 'bad') + '">' + (iWon ? '¡Ganaste la ronda!' : 'Ronda para ' + esc(duel[other(duelSide)].name)) + '</div></div>',
+      4200, 'fx-battle');
+  }
+  function endFx(iWin, me, rival) {
+    const w = iWin ? me : rival;
+    playFx('<div class="fx-end ' + (iWin ? 'good' : 'bad') + '"><img src="' + trainerSprite(w.avatar) + '">' +
+      '<div class="pk-title">' + (iWin ? '¡Ganaste el duelo!' : '¡Ganó ' + esc(rival.name) + '!') + '</div>' +
+      (iWin ? '<div class="fx-small">+' + ONLINE_POINTS.duelWin + ' puntos para la tabla final</div>' : '<div class="fx-small">Será la próxima</div>') + '</div>',
+      3500, 'fx-finish');
+  }
+
+  function trainerChip(t, right) {
+    return '<div class="tchip' + (right ? ' right' : '') + '"><img src="' + trainerSprite(t && t.avatar) + '"><span>' + esc(t ? t.name : '...') + '</span></div>';
+  }
+  function teamRow(team, used, cls) {
+    return '<div class="team-row ' + cls + '">' + team.map(e => { const m = monByCode(e); return '<div class="tm' + (used.includes(e) ? ' used' : '') + '"><img src="' + monImg(m) + '"><span class="ty" style="background:' + POKE_TYPES[m.type].color + '">' + POKE_TYPES[m.type].name + '</span></div>'; }).join('') + '</div>';
+  }
 
   function renderDuel() {
     const v = $('duelView');
     v.classList.remove('hidden');
-    if (!duel) { v.innerHTML = '<button class="close" id="duelClose">Cerrar</button><h2>El duelo se canceló</h2>'; $('duelClose').onclick = closeDuel; return; }
+    if (!duel) { v.innerHTML = '<button class="close" id="duelClose">Cerrar</button><h2 class="pk-title">El duelo se canceló</h2>'; $('duelClose').onclick = closeDuel; return; }
     const me = duel[duelSide], rival = duel[other(duelSide)];
     let html = '<button class="close" id="duelClose">' + (duel.status === 'done' ? 'Cerrar' : 'Salir') + '</button>';
 
     if (duel.status === 'waiting') {
-      html += '<h2>Sala de duelo</h2><div class="sub">Tu rival toca "Unirme con código" y escribe:</div>' +
+      html += '<h2 class="pk-title">Sala de duelo</h2><div class="sub">Tu rival toca "Unirme con código" y escribe:</div>' +
         '<div class="room-code">' + duelId.replace(/^(\d{3})(\d{3})$/, '$1 $2') + '</div>' +
         '<div class="sub">o escanea este QR</div><div class="qrbox small"><canvas id="duelQR"></canvas></div><div class="sub">Esperando rival...</div>';
       v.innerHTML = html; drawQRTo($('duelQR'), dexBase + '#dl' + duelId);
-    } else {
-      const myTeam = duel['team' + duelSide.toUpperCase()], rivalTeam = duel['team' + other(duelSide).toUpperCase()];
-      if (duel.status === 'picking' && !myTeam) {
-        const mons = myMons();
-        html += '<h2>Elegí 3 Pokémon</h2><div class="sub">Contra ' + esc(rival ? rival.name : '...') + '. Fuego le gana a Planta y Hielo, Planta a Agua, Agua a Fuego, Eléctrico a Agua y Hielo a Planta. Si ningún tipo tiene ventaja gana el más fuerte (legendario, luego evolución). Peleás 1 contra 1, gana quien se lleve 2 de 3 rondas.</div>' +
-          '<div class="pick-grid">' + mons.map((m, i) => '<div class="pick' + (duelPick.includes(m.code) ? ' sel' : '') + '" data-code="' + m.code + '"><img src="' + spriteOf(m) + '">' + esc(m.name) +
-          '<div class="eff">' + POKE_TYPES[m.dtype].name + '</div></div>').join('') + '</div>' +
-          '<button class="big" id="teamOk"' + (duelPick.length === 3 ? '' : ' disabled') + '>Listo (' + duelPick.length + ' de 3)</button>';
-        v.innerHTML = html;
-        v.querySelectorAll('.pick').forEach(el => el.onclick = () => {
-          const c = el.dataset.code;
-          if (duelPick.includes(c)) duelPick = duelPick.filter(x => x !== c);
-          else if (duelPick.length < 3) duelPick.push(c);
-          renderDuel();
-        });
-        $('teamOk').onclick = async () => {
-          await Online.ref('duels/' + duelId + '/team' + duelSide.toUpperCase()).set(duelPick);
-        };
-      } else if (duel.status === 'picking') {
-        if (myTeam && rivalTeam) { const id = duelId; setTimeout(() => Online.ref('duels/' + id).update({ status: 'battle' }), 0); }
-        html += '<h2>Equipo listo</h2><div class="sub">Esperando a que ' + esc(rival ? rival.name : 'tu rival') + ' elija...</div>';
-        v.innerHTML = html;
-      } else {
-        // battle or done
-        const rounds = duel.rounds || [];
-        const results = [];
-        for (let r = 0; r < 3; r++) {
-          const rd = rounds[r];
-          if (!rd || !rd.a || !rd.b) break;
-          const ma = monByCode(rd.a), mb = monByCode(rd.b);
-          const rw = roundWinner(ma, mb, duelId + '_' + duel.t + '_' + r);
-          results.push({ ma, mb, w: rw.w, why: rw.why });
-        }
-        const myWins = results.filter(x => x.w === duelSide).length, rivalWins = results.filter(x => x.w === other(duelSide)).length;
-        const finished = results.length === 3 || myWins >= 2 || rivalWins >= 2;
-        const usedMine = results.map(x => x[duelSide === 'a' ? 'ma' : 'mb'].code);
-        const usedRival = results.map(x => x[duelSide === 'a' ? 'mb' : 'ma'].code);
-        const cur = rounds[results.length] || {};
-        html += '<h2>' + esc(me.name) + ' ' + myWins + ' : ' + rivalWins + ' ' + esc(rival.name) + '</h2>';
-        html += '<div class="sub">Equipo de ' + esc(rival.name) + '</div><div class="team-mini">' + rivalTeam.map(c => { const m = monByCode(c); return '<img class="' + (usedRival.includes(c) ? 'used' : '') + '" src="' + pokeSprite(m.id) + '">'; }).join('') + '</div>';
-        if (results.length) {
-          const last = results[results.length - 1];
-          const mine = duelSide === 'a' ? last.ma : last.mb, theirs = duelSide === 'a' ? last.mb : last.ma;
-          html += '<div class="vs-row"><div class="side"><img src="' + pokeSprite(mine.id) + '"><div>' + esc(mine.name) + '</div></div><b>VS</b><div class="side"><img src="' + pokeSprite(theirs.id) + '"><div>' + esc(theirs.name) + '</div></div></div>' +
-            '<div class="sub">Ronda ' + results.length + ': ' + (last.w === duelSide ? '¡la ganaste' : 'la ganó ' + esc(rival.name)) +
-            (last.why === 'tipo' ? ', ' + POKE_TYPES[(last.w === 'a' ? last.ma : last.mb).type].name + ' le gana a ' + POKE_TYPES[(last.w === 'a' ? last.mb : last.ma).type].name
-              : last.why === 'fuerza' ? ', ' + esc((last.w === 'a' ? last.ma : last.mb).name) + ' es más fuerte' : ', ¡por pura suerte!') +
-            (last.w === duelSide ? '!' : '') + '</div>';
-        }
-        if (finished) {
-          const iWin = myWins > rivalWins, draw = myWins === rivalWins;
-          html += '<h2>' + (draw ? 'Empate' : iWin ? '¡Ganaste el duelo!' : 'Ganó ' + esc(rival.name)) + '</h2>' +
-            (iWin ? '<div class="sub">+' + ONLINE_POINTS.duelWin + ' puntos para la tabla final</div>' : '');
-          if (duel.status !== 'done') { const id = duelId, w = draw ? 'draw' : (myWins > rivalWins ? duelSide : other(duelSide)); setTimeout(() => Online.ref('duels/' + id).update({ status: 'done', winner: w }), 0); }
-          const seenKey = 'dl' + duelId + '_' + duel.t;
-          if (!state.seen['st' + seenKey]) {
-            state.seen['st' + seenKey] = 1;
-            const st = state.stats;
-            if (draw) st.duelD++; else if (iWin) st.duelW++; else st.duelL++;
-            results.forEach(x => { if (x.w === duelSide) { const m = duelSide === 'a' ? x.ma : x.mb; st.monWins[m.code] = (st.monWins[m.code] || 0) + 1; } });
-            saveState();
-          }
-          if (iWin && !state.seen[seenKey]) { state.seen[seenKey] = 1; saveState(); Online.addBonus(Online.uid, 'duel', ONLINE_POINTS.duelWin); }
-        } else if (!cur[duelSide]) {
-          html += '<div class="sub">Ronda ' + (results.length + 1) + ': ¿a quién mandás?</div><div class="pick-grid">' +
-            myTeam.filter(c => !usedMine.includes(c)).map(c => { const m = monByCode(c); return '<div class="pick" data-code="' + c + '"><img src="' + pokeSprite(m.id) + '">' + esc(m.name) + '<div class="eff">' + POKE_TYPES[m.type].name + '</div></div>'; }).join('') + '</div>';
-        } else {
-          html += '<div class="sub">Ronda ' + (results.length + 1) + ': esperando a que ' + esc(rival.name) + ' elija...</div>';
-        }
-        v.innerHTML = html;
-        v.querySelectorAll('.pick').forEach(el => el.onclick = () => {
-          Online.ref('duels/' + duelId + '/rounds/' + results.length + '/' + duelSide).set(el.dataset.code);
-        });
-      }
+      $('duelClose').onclick = closeDuel;
+      return;
     }
+
+    const myTeam = duel['team' + duelSide.toUpperCase()], rivalTeam = duel['team' + other(duelSide).toUpperCase()];
+    if (duel.status === 'picking' && !myTeam) {
+      const mons = myMons(), max = Math.min(TEAM_MAX, mons.length);
+      html += '<div class="duel-top">' + trainerChip(me) + '<div class="mini-vs">VS</div>' + trainerChip(rival, true) + '</div>' +
+        '<h2 class="pk-title">Armá tu equipo</h2><div class="sub">Elegí hasta ' + max + ' Pokémon. Tu rival va a ver tu equipo y vos el suyo, y después pelean 3 rondas de 1 contra 1, eligiendo cada ronda a quién mandar. Gana quien se lleve 2.</div>' +
+        '<div class="type-help">Fuego vence a Planta y Hielo · Agua vence a Fuego · Planta vence a Agua · Eléctrico vence a Agua · Hielo vence a Planta. Sin ventaja de tipo gana el más fuerte: legendario, luego evolución.</div>' +
+        '<div class="pick-grid">' + mons.map(m => '<div class="pick' + (duelPick.includes(m.code) ? ' sel' : '') + '" data-code="' + m.code + '"><img src="' + spriteOf(m) + '">' + esc(m.name) +
+          '<div class="eff" style="color:' + POKE_TYPES[m.dtype].dark + '">' + POKE_TYPES[m.dtype].name + '</div></div>').join('') + '</div>' +
+        '<button class="big" id="teamOk"' + (duelPick.length >= Math.min(3, max) ? '' : ' disabled') + '>Listo (' + duelPick.length + ' de ' + max + ')</button>';
+      v.innerHTML = html;
+      v.querySelectorAll('.pick').forEach(el => el.onclick = () => {
+        const c = el.dataset.code;
+        if (duelPick.includes(c)) duelPick = duelPick.filter(x => x !== c);
+        else if (duelPick.length < max) duelPick.push(c);
+        renderDuel();
+      });
+      $('teamOk').onclick = async () => {
+        const own = myMons();
+        await Online.ref('duels/' + duelId + '/team' + duelSide.toUpperCase()).set(duelPick.map(c => c + (own.find(m => m.code === c).shiny ? '*' : '')));
+      };
+      $('duelClose').onclick = closeDuel;
+      return;
+    }
+    if (duel.status === 'picking') {
+      if (myTeam && rivalTeam) { const id = duelId; setTimeout(() => Online.ref('duels/' + id).update({ status: 'battle' }), 0); }
+      html += '<div class="duel-top">' + trainerChip(me) + '<div class="mini-vs">VS</div>' + trainerChip(rival, true) + '</div>' +
+        '<h2 class="pk-title">Equipo listo</h2><div class="sub">Esperando a que ' + esc(rival ? rival.name : 'tu rival') + ' arme el suyo...</div>' + teamRow(myTeam, [], 'mine');
+      v.innerHTML = html;
+      $('duelClose').onclick = closeDuel;
+      return;
+    }
+
+    // battle or done
+    if (!fxIntro) { fxIntro = true; introFx(me, rival); }
+    const rounds = duel.rounds || [];
+    const results = [];
+    for (let r = 0; r < ROUNDS; r++) {
+      const rd = rounds[r];
+      if (!rd || !rd.a || !rd.b) break;
+      const ma = monByCode(rd.a), mb = monByCode(rd.b);
+      const rw = roundWinner(ma, mb, duelId + '_' + duel.t + '_' + r);
+      results.push({ ma, mb, ea: rd.a, eb: rd.b, w: rw.w, why: rw.why });
+    }
+    const myWins = results.filter(x => x.w === duelSide).length, rivalWins = results.filter(x => x.w === other(duelSide)).length;
+    const finished = results.length === ROUNDS || myWins >= 2 || rivalWins >= 2;
+    const mineOf = x => duelSide === 'a' ? x.ma : x.mb, theirsOf = x => duelSide === 'a' ? x.mb : x.ma;
+    const usedMine = results.map(x => duelSide === 'a' ? x.ea : x.eb);
+    const usedRival = results.map(x => duelSide === 'a' ? x.eb : x.ea);
+    const cur = rounds[results.length] || {};
+
+    // Animate rounds this phone has not shown yet (a reconnect only animates the latest one).
+    if (fxRounds < 0) fxRounds = Math.max(0, results.length - 1);
+    while (fxRounds < results.length) {
+      const x = results[fxRounds];
+      roundFx(fxRounds + 1, mineOf(x), theirsOf(x), x.w === duelSide, x.why);
+      fxRounds++;
+    }
+
+    html += '<div class="duel-top">' + trainerChip(me) + '<div class="score">' + myWins + ' : ' + rivalWins + '</div>' + trainerChip(rival, true) + '</div>';
+    html += '<div class="sub team-label">Equipo de ' + esc(rival.name) + '</div>' + teamRow(rivalTeam, usedRival, 'rival');
+    if (results.length) {
+      const last = results[results.length - 1], mine = mineOf(last), theirs = theirsOf(last), iWon = last.w === duelSide;
+      html += '<div class="vs-row"><div class="side ' + (iWon ? 'won' : 'lost') + '"><img src="' + monImg(mine) + '"><div>' + esc(mine.name) + '</div></div><b class="mini-vs">VS</b>' +
+        '<div class="side ' + (iWon ? 'lost' : 'won') + '"><img src="' + monImg(theirs) + '"><div>' + esc(theirs.name) + '</div></div></div>' +
+        '<div class="round-res ' + (iWon ? 'good' : 'bad') + '">Ronda ' + results.length + ': ' + (iWon ? '¡la ganaste!' : 'la ganó ' + esc(rival.name)) + '</div>';
+    }
+    if (finished) {
+      const iWin = myWins > rivalWins, draw = myWins === rivalWins;
+      html += '<h2 class="pk-title big-end">' + (draw ? 'Empate' : iWin ? '¡Ganaste el duelo!' : '¡Ganó ' + esc(rival.name) + '!') + '</h2>' +
+        (iWin ? '<div class="sub">+' + ONLINE_POINTS.duelWin + ' puntos para la tabla final</div>' : '');
+      if (!fxEnd) { fxEnd = true; if (!draw) endFx(iWin, me, rival); }
+      if (duel.status !== 'done') { const id = duelId, w = draw ? 'draw' : (myWins > rivalWins ? duelSide : other(duelSide)); setTimeout(() => Online.ref('duels/' + id).update({ status: 'done', winner: w }), 0); }
+      const seenKey = 'dl' + duelId + '_' + duel.t;
+      if (!state.seen['st' + seenKey]) {
+        state.seen['st' + seenKey] = 1;
+        const st = state.stats;
+        if (draw) st.duelD++; else if (iWin) st.duelW++; else st.duelL++;
+        results.forEach(x => { if (x.w === duelSide) { const m = mineOf(x); st.monWins[m.code] = (st.monWins[m.code] || 0) + 1; } });
+        saveState();
+      }
+      if (iWin && !state.seen[seenKey]) { state.seen[seenKey] = 1; saveState(); Online.addBonus(Online.uid, 'duel', ONLINE_POINTS.duelWin); }
+    } else if (!cur[duelSide]) {
+      html += '<div class="pk-title round-ask">Ronda ' + (results.length + 1) + '</div><div class="sub">¿A quién mandás?</div><div class="pick-grid">' +
+        myTeam.filter(e => !usedMine.includes(e)).map(e => { const m = monByCode(e); return '<div class="pick" data-code="' + e + '"><img src="' + monImg(m) + '">' + esc(m.name) + '<div class="eff" style="color:' + POKE_TYPES[m.type].dark + '">' + POKE_TYPES[m.type].name + '</div></div>'; }).join('') + '</div>';
+    } else {
+      const m = monByCode(cur[duelSide]);
+      html += '<div class="pk-title round-ask">Ronda ' + (results.length + 1) + '</div><div class="sub">Mandaste a ' + esc(m.name) + '. Esperando a que ' + esc(rival.name) + ' elija...</div>';
+    }
+    html += '<div class="sub team-label">Tu equipo</div>' + teamRow(myTeam, usedMine, 'mine');
+    v.innerHTML = html;
+    v.querySelectorAll('.pick').forEach(el => el.onclick = () => {
+      Online.ref('duels/' + duelId + '/rounds/' + results.length + '/' + duelSide).set(el.dataset.code);
+    });
     $('duelClose').onclick = closeDuel;
   }
 

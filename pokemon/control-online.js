@@ -101,7 +101,7 @@
     return Object.entries(players).filter(([, p]) => p && p.name).map(([uid, p]) => {
       const b = bonus[uid] || {};
       const extra = (b.rocket || 0) + (b.duel || 0) + (b.raid || 0);
-      return { name: p.name, pts: (p.pts || 0) + extra, count: p.count || 0, shinies: p.shinies || 0, extra };
+      return { name: p.name, avatar: p.avatar || '', pts: (p.pts || 0) + extra, count: p.count || 0, shinies: p.shinies || 0, extra };
     }).sort((a, b) => b.pts - a.pts);
   }
 

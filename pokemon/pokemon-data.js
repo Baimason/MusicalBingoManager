@@ -234,3 +234,11 @@ function typeBeats(a, b) {
 function bossAttackers(boss) {
   return boss.weakTo ? boss.weakTo.slice() : POKE_TYPE_ORDER.slice();
 }
+
+// Trainer avatars: official trainer sprites hosted by Pokémon Showdown (80x80).
+const TRAINER_AVATARS = ['red', 'blue', 'ethan', 'lyra', 'kris', 'silver', 'brendan', 'may', 'lucas', 'dawn', 'hilbert', 'hilda',
+  'nate', 'rosa', 'calem', 'serena', 'victor', 'gloria', 'brock', 'misty', 'ltsurge', 'erika', 'koga', 'janine', 'sabrina',
+  'blaine', 'giovanni', 'whitney', 'morty', 'jasmine', 'clair', 'lance', 'bruno', 'karen', 'cynthia', 'steven', 'wallace',
+  'elesa', 'skyla', 'iris', 'n', 'lillie', 'oak', 'nurse', 'rocketgrunt', 'rocketgruntf', 'youngster', 'lass', 'bugcatcher',
+  'hiker', 'swimmer', 'acetrainer', 'pokemonranger', 'pokemonbreeder'];
+function trainerSprite(key) { return 'https://play.pokemonshowdown.com/sprites/trainers/' + (key || 'red') + '.png'; }

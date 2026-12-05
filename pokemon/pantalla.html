@@ -84,6 +84,8 @@
   .fl-sub { font-size: min(1.6vw, 2.6vh); font-weight: bold; max-width: 18vw; }
   #raidTV, #tablaTV { position: fixed; inset: 0; z-index: 110; background: radial-gradient(circle at 50% 35%, #2B3F86, #1D2C5E 60%, #0E1735); color: white; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3vh 3vw; gap: 2vh; overflow: hidden; }
   #tablaTV { z-index: 120; }
+  .tb-name { white-space: nowrap; }
+  .tb-av { height: 1.6em; width: 1.6em; image-rendering: pixelated; vertical-align: middle; margin-right: .4em; background: rgba(255,255,255,.85); border-radius: .3em; }
   .rt-title { font-size: min(5vw, 8vh); font-weight: 900; color: #FFCB05; -webkit-text-stroke: 2px #2A75BB; paint-order: stroke fill; text-shadow: 3px 3px 0 #2A75BB; text-align: center; }
   .rt-row { display: flex; align-items: center; justify-content: center; gap: 4vw; width: 100%; }
   .rt-boss { width: min(32vw, 48vh); height: min(32vw, 48vh); object-fit: contain; filter: drop-shadow(0 0 30px rgba(255,255,255,.35)); }
@@ -160,7 +162,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="pokemon-data.js?v=1796440152"></script>
+<script src="pokemon-data.js?v=1796440831"></script>
 <script>
 const SYNC_CHANNEL = 'bingo_pokemon_sync_v1';
 
@@ -449,7 +451,7 @@ function mostrarTabla(rows) {
   const v = document.getElementById('tablaTV');
   document.getElementById('conectando').classList.add('hidden');
   v.innerHTML = '<div class="rt-title">Tabla de entrenadores</div><table class="tb-table">' +
-    rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td>' + escHtml(r.name) + '</td><td>' + r.count + ' Pokémon' + (r.shinies ? ', ' + r.shinies + ' shiny' : '') + '</td><td class="pts">' + r.pts + '</td></tr>').join('') +
+    rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td class="tb-name">' + (r.avatar ? '<img class="tb-av" src="' + trainerSprite(r.avatar) + '">' : '') + escHtml(r.name) + '</td><td>' + r.count + ' Pokémon' + (r.shinies ? ', ' + r.shinies + ' shiny' : '') + '</td><td class="pts">' + r.pts + '</td></tr>').join('') +
     '</table>';
   v.classList.remove('hidden');
 }
