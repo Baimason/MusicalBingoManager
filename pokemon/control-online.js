@@ -133,6 +133,21 @@
     setInterval(tick, 500);
   }
 
+  // ---------- Region name (shown in every Pokédex) ----------
+  async function loadRegion() {
+    const ok = await Online.ready;
+    if (!ok) return;
+    Online.ref('config/region').on('value', s => {
+      const v = s.val() || '';
+      if (document.activeElement !== $('regionInput')) $('regionInput').value = v;
+    });
+  }
+  $('pokeSaveBtn').addEventListener('click', () => {
+    if (!Online.available) return;
+    Online.ref('config/region').set($('regionInput').value.trim().slice(0, 30));
+  });
+  loadRegion();
+
   $('raidStartNow').onclick = beginFight;
   $('raidClose').onclick = () => { if (Online.available) Online.ref('raid').update({ status: 'closed' }); };
   $('tablaShowBtn').onclick = () => { tablaShown = true; renderTabla(); };

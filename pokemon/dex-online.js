@@ -54,6 +54,13 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
+  function setRegionTitle(r) {
+    const t = r ? 'Pokédex de la región de ' + r : 'Pokédex del Bingo';
+    $('dexTitle').textContent = t;
+    document.title = t;
+  }
+  try { setRegionTitle(localStorage.getItem('pokedex_region') || ''); } catch (e) {}
+
   // ---------- UI scaffolding ----------
   const main = document.querySelector('main');
   const hostBtn = $('btnHost');
@@ -108,6 +115,11 @@
     $('onlineStatus').textContent = 'conectado';
     firebase.database().ref('.info/connected').on('value', s => { $('onlineStatus').textContent = s.val() ? 'conectado' : 'sin conexión'; });
     Online.ref('players').on('value', s => { players = s.val() || {}; });
+    Online.ref('config/region').on('value', s => {
+      const r = (s.val() || '').trim();
+      try { localStorage.setItem('pokedex_region', r); } catch (e) {}
+      setRegionTitle(r);
+    });
     Online.ref('bonus/' + Online.uid).on('value', s => {
       const b = s.val() || {};
       onlineBonus = Object.values(b).reduce((a, v) => a + (v || 0), 0);
