@@ -163,7 +163,8 @@ const POKE_ODDS = {
   rerollShiny: 25,    // scanning one you already have again: chance to turn it shiny
   rerollShinyLegend: 8, // same, for the legendary birds
   recapGift: 8,       // re-capturing a Pokémon with nothing left to evolve brings a stone or an egg
-  rerollCooldownMin: 5
+  rerollCooldownMin: 5,
+  rerollCooldownLegendMin: 15  // longer wait for the legendary birds, so nobody farms them
 };
 const DITTO = { id: 132, name: 'Ditto' };
 
