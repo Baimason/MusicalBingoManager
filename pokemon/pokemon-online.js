@@ -52,25 +52,30 @@ const Online = {
   addBonus(uid, kind, n) { return this.ref('bonus/' + uid + '/' + kind).transaction(v => (v || 0) + n); }
 };
 
-Online.ready = (async () => {
-  if (typeof firebase === 'undefined') return false;
-  try {
-    firebase.initializeApp(FIREBASE_CONFIG);
-    const emu = ONLINE_QS.get('emu');
-    if (emu) {
-      firebase.auth().useEmulator('http://localhost:9099');
-      firebase.database().useEmulator('localhost', 9000);
-    }
-    // ?solo=1 keeps the session in memory only, so several tabs of one browser act as different players (testing).
-    if (ONLINE_QS.get('solo')) await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
-    const cred = await firebase.auth().signInAnonymously();
-    Online.uid = cred.user.uid;
-    Online.db = firebase.database();
-    Online.db.ref('.info/serverTimeOffset').on('value', s => { Online.offset = s.val() || 0; });
-    Online.available = true;
-    return true;
-  } catch (e) {
-    console.warn('Online features unavailable:', e);
-    return false;
+Online._connect = async function () {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const emu = ONLINE_QS.get('emu');
+  if (emu) {
+    firebase.auth().useEmulator('http://localhost:9099');
+    firebase.database().useEmulator('localhost', 9000);
   }
+  // ?solo=1 keeps the session in memory only, so several tabs of one browser act as different players (testing).
+  if (ONLINE_QS.get('solo')) await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
+  const cred = await firebase.auth().signInAnonymously();
+  Online.uid = cred.user.uid;
+  Online.db = firebase.database();
+  Online.db.ref('.info/serverTimeOffset').on('value', s => { Online.offset = s.val() || 0; });
+  Online.available = true;
+  return true;
+};
+
+Online.ready = (async () => {
+  if (typeof firebase === 'undefined') { Online.error = 'no cargó Firebase'; return false; }
+  const timeout = new Promise((_, rej) => setTimeout(() => rej({ code: 'tardó demasiado en conectar' }), 15000));
+  return Promise.race([Online._connect(), timeout]).catch(e => {
+    console.warn('Online features unavailable:', e);
+    Online.error = (e && (e.code || e.message)) || String(e);
+    return false;
+  });
 })();
+

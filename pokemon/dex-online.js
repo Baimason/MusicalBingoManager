@@ -6,6 +6,11 @@
   #onlineCard .row { display: flex; gap: 8px; margin-top: 8px; }
   #onlineCard .row button { flex: 1; font-size: 14px; padding: 10px; }
   #onlineStatus { font-size: 12px; color: #8a7a5c; }
+  #onlineCard .row button:disabled { opacity: .5; }
+  .room-code { font-size: 54px; font-weight: 900; letter-spacing: 4px; text-align: center; background: white; color: #1a1a1a; border-radius: 16px; padding: 10px 0; margin: 10px 0 14px; }
+  .code-input { display: block; width: 100%; box-sizing: border-box; font-size: 40px; font-weight: 900; letter-spacing: 8px; text-align: center; padding: 12px; border-radius: 14px; border: 3px solid #1a1a1a; margin: 14px 0; }
+  .qrbox.small { width: fit-content; margin: 6px auto 10px; }
+  .qrbox.small canvas { width: 160px; height: 160px; }
   #raidBanner { position: sticky; top: 92px; z-index: 6; margin: 0 0 14px; background: #C0262D; color: white; border: 3px solid #1A1A1A; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; animation: pulse 1.2s infinite; }
   #raidBanner img { width: 54px; height: 54px; object-fit: contain; }
   #raidBanner b { flex: 1; font-size: 15px; }
@@ -66,12 +71,13 @@
   const hostBtn = $('btnHost');
   main.insertAdjacentHTML('afterbegin', '<div id="raidBanner" class="hidden"></div>');
   hostBtn.insertAdjacentHTML('beforebegin', `
-    <div class="card hidden" id="onlineCard">
-      <b>Juego en línea</b> <span id="onlineStatus"></span>
-      <div class="row">
-        <button id="btnDuel">Retar a duelo</button>
-        <button id="btnLost" class="hidden">Pokébolas perdidas</button>
+    <div class="card" id="onlineCard">
+      <b>Juego en línea</b> <span id="onlineStatus">conectando...</span>
+      <div class="row" id="onlineRow">
+        <button id="btnDuel" disabled>Crear sala de duelo</button>
+        <button id="btnJoin" disabled>Unirme con código</button>
       </div>
+      <div class="row"><button id="btnLost" class="hidden">Pokébolas perdidas</button></div>
     </div>`);
   document.body.insertAdjacentHTML('beforeend', `
     <div class="fullview hidden" id="raidView"></div>
@@ -110,9 +116,15 @@
 
   async function start() {
     const ok = await Online.ready;
-    if (!ok) return;
-    $('onlineCard').classList.remove('hidden');
+    if (!ok) {
+      $('onlineStatus').textContent = 'sin conexión (' + (Online.error || 'error desconocido') + ')';
+      $('onlineRow').innerHTML = '<button id="btnRetry">Reintentar</button>';
+      $('btnRetry').onclick = () => location.reload();
+      if (pendingOnline || window.queuedOnlineCode) toast('No se pudo conectar. Revisá el internet y tocá Reintentar');
+      return;
+    }
     $('onlineStatus').textContent = 'conectado';
+    $('btnDuel').disabled = false; $('btnJoin').disabled = false;
     firebase.database().ref('.info/connected').on('value', s => { $('onlineStatus').textContent = s.val() ? 'conectado' : 'sin conexión'; });
     Online.ref('players').on('value', s => { players = s.val() || {}; });
     Online.ref('config/region').on('value', s => {
@@ -130,6 +142,7 @@
     watchRockets();
     watchRaid();
     $('btnDuel').onclick = createDuel;
+    $('btnJoin').onclick = showJoin;
     $('btnLost').onclick = showLost;
     // A code scanned before the connection was ready.
     if (pendingOnline) { const p = pendingOnline; pendingOnline = null; onlineCode(p.kind, p.code); }
@@ -367,17 +380,42 @@
     return false;
   }
 
+  // Rooms use a 6 digit code. A code is reused once its old duel is finished or older than 30 minutes.
   async function createDuel() {
     if (!needThree()) return;
-    const ref = Online.ref('duels').push();
-    await ref.set({ a: { uid: Online.uid, name: state.name }, status: 'waiting', t: firebase.database.ServerValue.TIMESTAMP });
-    openDuel(ref.key, 'a');
+    const mine = { a: { uid: Online.uid, name: state.name }, status: 'waiting', t: Online.now() };
+    for (let tries = 0; tries < 8; tries++) {
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const res = await Online.ref('duels/' + code).transaction(d =>
+        (!d || d.status === 'done' || Online.now() - (d.t || 0) > 30 * 60000) ? mine : undefined);
+      if (res.committed) { openDuel(code, 'a'); return; }
+    }
+    toast('No se pudo crear la sala, probá otra vez');
+  }
+
+  function showJoin() {
+    if (!needThree()) return;
+    const v = $('duelView');
+    v.classList.remove('hidden');
+    v.innerHTML = '<button class="close" id="duelClose">Cerrar</button><h2>Unirme a un duelo</h2>' +
+      '<div class="sub">Escribí el código de 6 números que ve tu rival en su pantalla</div>' +
+      '<input id="joinCode" class="code-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000">' +
+      '<button class="big" id="joinOk">Entrar</button>';
+    $('duelClose').onclick = () => v.classList.add('hidden');
+    const go = () => {
+      const c = $('joinCode').value.replace(/\D/g, '');
+      if (c.length !== 6) { toast('El código tiene 6 números'); return; }
+      joinDuel(c);
+    };
+    $('joinOk').onclick = go;
+    $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    setTimeout(() => $('joinCode').focus(), 50);
   }
 
   async function joinDuel(id) {
     const ref = Online.ref('duels/' + id);
     const d = (await ref.get()).val();
-    if (!d) { toast('Ese duelo ya no existe'); return; }
+    if (!d || d.status === 'done') { toast('No hay ninguna sala abierta con el código ' + id); return; }
     if (d.a && d.a.uid === Online.uid) { openDuel(id, 'a'); return; }
     if (d.b && d.b.uid === Online.uid) { openDuel(id, 'b'); return; }
     if (d.status !== 'waiting') { toast('Ese duelo ya empezó con otra persona'); return; }
@@ -417,7 +455,9 @@
     let html = '<button class="close" id="duelClose">' + (duel.status === 'done' ? 'Cerrar' : 'Salir') + '</button>';
 
     if (duel.status === 'waiting') {
-      html += '<h2>Duelo Pokémon</h2><div class="sub">Que tu rival escanee este QR con su Pokédex</div><div class="qrbox"><canvas id="duelQR"></canvas></div><div class="sub">Esperando rival...</div>';
+      html += '<h2>Sala de duelo</h2><div class="sub">Tu rival toca "Unirme con código" y escribe:</div>' +
+        '<div class="room-code">' + duelId.replace(/^(\d{3})(\d{3})$/, '$1 $2') + '</div>' +
+        '<div class="sub">o escanea este QR</div><div class="qrbox small"><canvas id="duelQR"></canvas></div><div class="sub">Esperando rival...</div>';
       v.innerHTML = html; drawQRTo($('duelQR'), dexBase + '#dl' + duelId);
     } else {
       const myTeam = duel['team' + duelSide.toUpperCase()], rivalTeam = duel['team' + other(duelSide).toUpperCase()];
@@ -469,7 +509,8 @@
           html += '<h2>' + (draw ? 'Empate' : iWin ? '¡Ganaste el duelo!' : 'Ganó ' + esc(rival.name)) + '</h2>' +
             (iWin ? '<div class="sub">+' + ONLINE_POINTS.duelWin + ' puntos para la tabla final</div>' : '');
           if (duel.status !== 'done') { const id = duelId, w = draw ? 'draw' : (myWins > rivalWins ? duelSide : other(duelSide)); setTimeout(() => Online.ref('duels/' + id).update({ status: 'done', winner: w }), 0); }
-          if (iWin && !state.seen['dl' + duelId]) { state.seen['dl' + duelId] = 1; saveState(); Online.addBonus(Online.uid, 'duel', ONLINE_POINTS.duelWin); }
+          const seenKey = 'dl' + duelId + '_' + duel.t;
+          if (iWin && !state.seen[seenKey]) { state.seen[seenKey] = 1; saveState(); Online.addBonus(Online.uid, 'duel', ONLINE_POINTS.duelWin); }
         } else if (!cur[duelSide]) {
           html += '<div class="sub">Ronda ' + (results.length + 1) + ': ¿a quién mandás?</div><div class="pick-grid">' +
             myTeam.filter(c => !usedMine.includes(c)).map(c => { const m = monByCode(c); return '<div class="pick" data-code="' + c + '"><img src="' + pokeSprite(m.id) + '">' + esc(m.name) + '<div class="eff">' + POKE_TYPES[m.type].name + '</div></div>'; }).join('') + '</div>';
