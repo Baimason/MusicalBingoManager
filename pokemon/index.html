@@ -152,6 +152,8 @@
   .ref-list div { border-left: 6px solid #ccc; padding: 2px 6px; background: #faf7f0; border-radius: 4px; }
   .type-pill { display: inline-block; padding: 1px 8px; border-radius: 8px; border: 1px solid var(--outline); font-size: 11px; font-weight: bold; }
 
+  .step-title { margin: 16px 0 8px; font-size: 16px; color: var(--accent); }
+  #configPanel .step-title:first-child { margin-top: 0; }
   /* ===== Pokémon theme ===== */
   :root { --cream: #FFFFFF; --outline: #1D2C5E; --gold: #FFCB05; --accent: #E3350D; --text: #1D2C5E; --bg: #EEF3FB; --poke-blue: #2A75BB; }
   body { background: var(--bg); }
@@ -218,17 +220,12 @@
 
 <div id="configOverlay">
   <div id="configPanel">
-    <span class="field-label">Lista de canciones (una por línea, formato Artista - Título)</span>
-    <textarea id="songListInput" placeholder="Marisela - Mi Amor por Ti&#10;Yuri - Maldita Primavera&#10;..."></textarea>
-    <button id="saveSongsBtn">Guardar lista y renumerar tablero</button>
-
-    <hr class="sep">
-
-    <span class="field-label">Link o ID de la playlist de YouTube Music</span>
+    <h3 class="step-title">1. Link de la playlist de YouTube Music</h3>
     <input type="text" id="playlistInput" placeholder="https://music.youtube.com/playlist?list=PL...">
-    <button id="loadBtn">Cargar playlist</button>
+    <button id="loadBtn" style="background:#eee; font-size:13px; padding:8px;">Solo cargar la playlist en el reproductor (sin cambiar la lista)</button>
 
-    <div class="row2" style="align-items:end; margin-top:6px;">
+    <h3 class="step-title">2. Armar la lista de canciones</h3>
+    <div class="row2" style="align-items:end;">
       <div><span class="field-label">Canciones del tablero</span><input type="number" id="boardSizeInput" value="75" min="24" max="200" style="margin-bottom:0;"></div>
       <div><button id="readPlaylistBtn" type="button" style="margin-bottom:0;">Llenar lista desde la playlist</button></div>
     </div>
@@ -240,12 +237,19 @@
       <input type="checkbox" id="verifyEmbedInput" checked style="width:auto; margin:0;">
       Saltar los videos que YouTube no deja reproducir acá (más lento, unos 2 segundos por canción)
     </label>
-    <div id="readProgress" style="font-size:12px; color:#5A6B94; margin:6px 0 10px;">Toma las primeras N canciones de la playlist, en su mismo orden, y escribe la lista de arriba. Después revisala y tocá "Guardar lista". Dejá esta pestaña visible mientras verifica.</div>
+    <div id="readProgress" style="font-size:12px; color:#5A6B94; margin:6px 0 10px;">Lee la playlist, elige las canciones, revisa que se puedan reproducir y escribe la lista del paso 3. Dejá esta pestaña visible mientras trabaja. Cada vez que lo tocás sale una lista distinta, así que no lo vuelvas a tocar después de imprimir los cartones.</div>
+
+    <h3 class="step-title">3. Revisar la lista</h3>
+    <span class="field-label">Una canción por línea, formato Artista - Título. Podés corregir nombres, pero no agregues ni borres líneas.</span>
+    <textarea id="songListInput" placeholder="Marisela - Mi Amor por Ti&#10;Yuri - Maldita Primavera&#10;..."></textarea>
+
+    <h3 class="step-title">4. Guardar</h3>
+    <button id="saveSongsBtn">Guardar lista y renumerar tablero</button>
 
     <div class="note">
-      <b>Importante:</b> el orden de esta lista tiene que coincidir con el orden de la playlist de YouTube,
-      la canción número 1 de acá tiene que ser la primera de la playlist, y así. Poné la playlist en
-      <b>"No listado"</b>, si queda en Privado no va a cargar.
+      Poné la playlist en <b>"No listado"</b>, si queda en Privado no va a cargar.
+      Si escribís la lista a mano en vez de usar el paso 2, tiene que ir en el mismo orden que la playlist:
+      la canción 1 de acá es el primer video, y así.
       <br><br>
       Si el reproductor tira <b>Error 153</b>, es porque el archivo se abrió como file://, hay que
       servirlo desde http, por ejemplo <code>python3 -m http.server 8000</code> y abrir
