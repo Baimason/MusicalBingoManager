@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#C0262D">
 <title>Pokédex del Bingo</title>
-<script src="pokemon-data.js?v=1796439217"></script>
+<script src="pokemon-data.js?v=1796439497"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -92,6 +92,8 @@
   .bag-item img { width: 36px; height: 36px; image-rendering: pixelated; }
   .bag-item button { padding: 6px 10px; font-size: 13px; }
   .bag-item button:disabled { opacity: .4; }
+  .bag-sub { font-weight: normal; font-size: 12px; opacity: .75; }
+  .bag-empty { font-size: 13px; opacity: .7; margin-top: 6px; }
   .eggs-line { font-size: 13px; margin-top: 6px; color: #5a4f40; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--outline); color: white; padding: 12px 18px; border-radius: 12px; font-weight: bold; z-index: 40; max-width: 90%; text-align: center; }
 </style>
@@ -123,7 +125,7 @@
     <div class="extras" id="extrasLine"></div>
   </div>
 
-  <div class="card hidden" id="bagCard"></div>
+  <div class="card" id="bagCard"></div>
 
   <button class="btn-full" id="btnHost">Mostrar al anfitrión</button>
   <div style="height:14px"></div>
@@ -168,7 +170,7 @@
 </div>
 
 <div class="toast hidden" id="toast"></div>
-<script src="dex-online.js?v=1796439439" defer></script>
+<script src="dex-online.js?v=1796439497" defer></script>
 
 <script>
 // ?slot=x keeps a separate Pokédex in the same browser (testing several players in one browser).
@@ -277,12 +279,7 @@ function render() {
   if (state.ditto) extras.push('Ditto atrapado');
   if (state.snorlax) extras.push('Snorlax despierto');
   if (boosted()) extras.push('bendición de MissingNo activa (' + Math.ceil((state.boostUntil - Date.now()) / 60000) + ' min)');
-  const eggLines = Object.values(state.eggs).filter(e => !e.hatched).map(e => {
-    const left = Math.ceil((e.t + POKE_ODDS.eggHatchMin * 60000 - Date.now()) / 60000);
-    return left > 0 ? 'eclosiona en ' + left + ' min' : 'a punto de eclosionar';
-  });
-  document.getElementById('extrasLine').innerHTML = (extras.length ? 'Extras: ' + extras.join(', ') : '') +
-    (eggLines.length ? '<div class="eggs-line">Huevos: ' + eggLines.join(', ') + '</div>' : '');
+  document.getElementById('extrasLine').innerHTML = extras.length ? 'Extras: ' + extras.join(', ') : '';
 
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
@@ -454,11 +451,19 @@ function openStonePicker(type) {
 
 function renderBag() {
   const el = document.getElementById('bagCard');
-  const items = Object.keys(STONE_TYPES).filter(t => (state.bag[t] || 0) > 0);
-  el.classList.toggle('hidden', items.length === 0);
-  el.innerHTML = '<b>Mochila</b><div class="bag-row">' + items.map(t =>
+  const stones = Object.keys(STONE_TYPES).filter(t => (state.bag[t] || 0) > 0);
+  const eggs = Object.values(state.eggs).filter(e => !e.hatched).sort((a, b) => a.t - b.t);
+  const items = stones.map(t =>
     '<div class="bag-item"><img src="' + stoneSprite(t) + '"><div>' + STONE_TYPES[t].name + ' x' + state.bag[t] + '</div>' +
-    '<button data-t="' + t + '"' + (stoneTargets(t).length ? '' : ' disabled') + '>Usar</button></div>').join('') + '</div>';
+    '<button data-t="' + t + '"' + (stoneTargets(t).length ? '' : ' disabled') + '>Usar</button></div>');
+  eggs.forEach(e => {
+    const left = Math.ceil((e.t + POKE_ODDS.eggHatchMin * 60000 - Date.now()) / 60000);
+    items.push('<div class="bag-item"><img src="' + EGG_IMG + '"><div>Huevo<br><span class="bag-sub">' +
+      (left > 0 ? 'faltan ' + left + ' min' : '¡ya casi!') + '</span></div></div>');
+  });
+  el.innerHTML = '<b>Mochila</b>' + (items.length
+    ? '<div class="bag-row">' + items.join('') + '</div>'
+    : '<div class="bag-empty">Vacía por ahora. Aquí aparecen las piedras evolutivas y los huevos que encontrés.</div>');
   el.querySelectorAll('button[data-t]').forEach(b => b.onclick = () => openStonePicker(b.dataset.t));
 }
 
