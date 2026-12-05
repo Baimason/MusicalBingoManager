@@ -426,7 +426,7 @@
           await Online.ref('duels/' + duelId + '/team' + duelSide.toUpperCase()).set(duelPick);
         };
       } else if (duel.status === 'picking') {
-        if (myTeam && rivalTeam) Online.ref('duels/' + duelId).update({ status: 'battle' });
+        if (myTeam && rivalTeam) { const id = duelId; setTimeout(() => Online.ref('duels/' + id).update({ status: 'battle' }), 0); }
         html += '<h2>Equipo listo</h2><div class="sub">Esperando a que ' + esc(rival ? rival.name : 'tu rival') + ' elija...</div>';
         v.innerHTML = html;
       } else {
@@ -456,7 +456,7 @@
           const iWin = myWins > rivalWins, draw = myWins === rivalWins;
           html += '<h2>' + (draw ? 'Empate' : iWin ? '¡Ganaste el duelo!' : 'Ganó ' + esc(rival.name)) + '</h2>' +
             (iWin ? '<div class="sub">+' + ONLINE_POINTS.duelWin + ' puntos para la tabla final</div>' : '');
-          if (duel.status !== 'done') Online.ref('duels/' + duelId).update({ status: 'done', winner: draw ? 'draw' : (myWins > rivalWins ? duelSide : other(duelSide)) });
+          if (duel.status !== 'done') { const id = duelId, w = draw ? 'draw' : (myWins > rivalWins ? duelSide : other(duelSide)); setTimeout(() => Online.ref('duels/' + id).update({ status: 'done', winner: w }), 0); }
           if (iWin && !state.seen['dl' + duelId]) { state.seen['dl' + duelId] = 1; saveState(); Online.addBonus(Online.uid, 'duel', ONLINE_POINTS.duelWin); }
         } else if (!cur[duelSide]) {
           html += '<div class="sub">Ronda ' + (results.length + 1) + ': ¿a quién mandás?</div><div class="pick-grid">' +
