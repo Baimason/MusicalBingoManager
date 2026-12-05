@@ -159,6 +159,8 @@ const POKE_ODDS = {
   ditto: 20,          // the scanned Pokémon was a Ditto in disguise (only until you catch your Ditto)
   bonus: 12,          // a second wild Pokémon shows up with the capture
   rerollShiny: 25,    // scanning one you already have again: chance to turn it shiny
+  rerollShinyLegend: 8, // same, for the legendary birds
+  recapGift: 8,       // re-capturing a Pokémon with nothing left to evolve brings a stone or an egg
   rerollCooldownMin: 5
 };
 const DITTO = { id: 132, name: 'Ditto' };

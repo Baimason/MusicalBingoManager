@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#C0262D">
 <title>Pokédex del Bingo</title>
-<script src="pokemon-data.js?v=1796438508"></script>
+<script src="pokemon-data.js?v=1796439217"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -168,7 +168,7 @@
 </div>
 
 <div class="toast hidden" id="toast"></div>
-<script src="dex-online.js?v=1796438508" defer></script>
+<script src="dex-online.js?v=1796439217" defer></script>
 
 <script>
 // ?slot=x keeps a separate Pokédex in the same browser (testing several players in one browser).
@@ -400,6 +400,18 @@ function evolvePopup(from, to, header) {
     },
     button: '¡Genial!'
   });
+}
+
+// A re-captured Pokémon with nothing left to evolve sometimes brings a gift: a stone or an egg.
+function recapGift(p) {
+  if (Math.random() < 0.5) {
+    const types = Object.keys(STONE_TYPES), t = types[Math.floor(Math.random() * types.length)];
+    state.bag[t] = (state.bag[t] || 0) + 1;
+    queuePopup({ kind: 'shiny', header: '¡' + p.name + ' te trajo algo!', img: stoneSprite(t), title: STONE_TYPES[t].name, text: 'Quedó en tu mochila' });
+  } else {
+    state.eggs['regalo' + Date.now()] = { t: Date.now() };
+    queuePopup({ kind: 'shiny', header: '¡' + p.name + ' te trajo algo!', img: EGG_IMG, title: 'Huevo misterioso', text: 'Eclosiona en ' + POKE_ODDS.eggHatchMin + ' min' });
+  }
 }
 
 // ---------- Evolution stones ----------
@@ -667,7 +679,7 @@ function capture(code) {
         text: 'Podés volver a recapturarlo en ' + min + ' min.' + (nx ? evoLine + scans + ' de ' + nx.n + '.' : ''), muted: true });
     } else {
       state.lastTry[code] = Date.now();
-      const gotShiny = !have.shiny && shinyRoll(POKE_ODDS.rerollShiny);
+      const gotShiny = !have.shiny && shinyRoll(p.rare ? POKE_ODDS.rerollShinyLegend : POKE_ODDS.rerollShiny);
       if (gotShiny) have.shiny = true;
       if (p.id === EEVEE_ID && !eeveeReady()) {
         state.eeveeReady = true;
@@ -686,6 +698,7 @@ function capture(code) {
             text: (nx ? evoLine.trim() + ' ' + (scans + 1) + ' de ' + nx.n + '. ' : '') + (have.shiny ? '' : 'No salió shiny. ') + 'Volvé a intentar en ' + POKE_ODDS.rerollCooldownMin + ' min', muted: true });
         }
       }
+      if (!nx && roll(POKE_ODDS.recapGift)) recapGift(p);
     }
   }
 
