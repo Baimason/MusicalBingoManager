@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#C0262D">
 <title>Pokédex del Bingo</title>
-<script src="pokemon-data.js?v=1796439497"></script>
+<script src="pokemon-data.js?v=1796440013"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -74,13 +74,26 @@
   .sparkle { position: absolute; color: #FFF; font-size: 22px; text-shadow: 0 0 6px #F6D45A, 0 0 12px #FFB300; animation: twinkle 1.4s ease-in-out infinite; pointer-events: none; }
   @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
 
-  #hostView { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; background: #FFCB05; color: var(--outline); }
-  #hostView .hv-name { font-size: 30px; font-weight: 900; }
-  #hostView .hv-pts { font-size: 110px; font-weight: 900; line-height: 1; margin: 10px 0; }
-  #hostView .hv-sub { font-size: 20px; font-weight: bold; }
-  #hostView .hv-extra { margin-top: 14px; font-size: 16px; line-height: 1.5; }
-  #hostView .hv-time { margin-top: 10px; font-size: 13px; opacity: .8; }
-  #hostView button { margin-top: 28px; background: white; }
+  #hostView { position: fixed; inset: 0; z-index: 30; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 22px 16px; background: #FFCB05; color: var(--outline); }
+  #hostView > button { margin-top: 18px; background: white; }
+  .tc { width: 100%; max-width: 420px; background: #FFFDF5; border: 4px solid var(--outline); border-radius: 20px; padding: 16px; box-shadow: 0 6px 0 rgba(0,0,0,.2); }
+  .tc-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 3px solid var(--outline); padding-bottom: 10px; }
+  .tc-label { font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #C62828; }
+  .tc-name { font-size: 28px; font-weight: 900; line-height: 1.1; word-break: break-word; }
+  .tc-pts { text-align: center; background: #C62828; color: white; border-radius: 14px; padding: 6px 12px; min-width: 76px; }
+  .tc-pts span { display: block; font-size: 38px; font-weight: 900; line-height: 1; }
+  .tc-pts small { font-size: 12px; font-weight: bold; }
+  .tc-sub { font-size: 15px; font-weight: bold; margin: 10px 0 4px; text-align: center; }
+  .tc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .tc-box { background: white; border: 3px solid var(--outline); border-radius: 14px; padding: 8px; text-align: center; }
+  .tc-box.wide { grid-column: span 2; }
+  .tc-box .k { font-size: 11px; font-weight: bold; text-transform: uppercase; color: #8a7a5c; }
+  .tc-box .v { font-size: 22px; font-weight: 900; }
+  .tc-box .n { font-size: 14px; font-weight: bold; }
+  .tc-box img { width: 72px; height: 72px; display: block; margin: 2px auto; }
+  .tc-box .none { font-size: 13px; color: #8a7a5c; padding: 18px 0; }
+  .tc-extra { margin-top: 12px; font-size: 14px; line-height: 1.5; text-align: center; }
+  .tc-time { margin-top: 8px; font-size: 12px; opacity: .7; text-align: center; }
 
   #glitch { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: #000; }
   #glitch .gbar { position: absolute; left: 0; width: 100%; mix-blend-mode: screen; }
@@ -127,7 +140,7 @@
 
   <div class="card" id="bagCard"></div>
 
-  <button class="btn-full" id="btnHost">Mostrar al anfitrión</button>
+  <button class="btn-full" id="btnHost">Mi ficha de entrenador</button>
   <div style="height:14px"></div>
 
   <div class="grid" id="grid"></div>
@@ -161,16 +174,19 @@
 </div>
 
 <div id="hostView" class="hidden">
-  <div class="hv-name" id="hvName"></div>
-  <div class="hv-pts" id="hvPts"></div>
-  <div class="hv-sub" id="hvSub"></div>
-  <div class="hv-extra" id="hvExtra"></div>
-  <div class="hv-time" id="hvTime"></div>
+  <div class="tc">
+    <div class="tc-head"><div><div class="tc-label" id="tcRegion">Ficha de entrenador</div><div class="tc-name" id="hvName"></div></div>
+      <div class="tc-pts"><span id="hvPts"></span><small>puntos</small></div></div>
+    <div class="tc-sub" id="hvSub"></div>
+    <div class="tc-grid" id="tcGrid"></div>
+    <div class="tc-extra" id="hvExtra"></div>
+    <div class="tc-time" id="hvTime"></div>
+  </div>
   <button id="btnHostClose">Cerrar</button>
 </div>
 
 <div class="toast hidden" id="toast"></div>
-<script src="dex-online.js?v=1796439725" defer></script>
+<script src="dex-online.js?v=1796440013" defer></script>
 
 <script>
 // ?slot=x keeps a separate Pokédex in the same browser (testing several players in one browser).
@@ -183,14 +199,18 @@ function loadState() {
     if (s && typeof s === 'object') {
       return { name: s.name || '', caught: s.caught || {}, ditto: s.ditto || null, lastTry: s.lastTry || {}, pending: s.pending || null,
         scans: s.scans || {}, eggs: s.eggs || {}, missingno: s.missingno || null, boostUntil: s.boostUntil || 0, snorlax: s.snorlax || null,
-        raidMons: s.raidMons || {}, seen: s.seen || {}, bag: s.bag || {}, stonesSeen: s.stonesSeen || {}, eeveeReady: s.eeveeReady };
+        raidMons: s.raidMons || {}, seen: s.seen || {}, bag: s.bag || {}, stonesSeen: s.stonesSeen || {}, eeveeReady: s.eeveeReady,
+        stats: Object.assign(emptyStats(), s.stats || {}) };
     }
   } catch (e) {}
   return emptyState('');
 }
 function emptyState(name) {
-  return { name, caught: {}, ditto: null, lastTry: {}, pending: null, scans: {}, eggs: {}, missingno: null, boostUntil: 0, snorlax: null, raidMons: {}, seen: {}, bag: {}, stonesSeen: {} };
+  return { name, caught: {}, ditto: null, lastTry: {}, pending: null, scans: {}, eggs: {}, missingno: null, boostUntil: 0, snorlax: null, raidMons: {}, seen: {}, bag: {}, stonesSeen: {}, stats: emptyStats() };
 }
+// Trainer card stats: captures per Pokémon, duel record, round wins per Pokémon, raids.
+function emptyStats() { return { caps: {}, duelW: 0, duelL: 0, duelD: 0, monWins: {}, raids: 0, lastHits: 0, raidDmg: 0 }; }
+function countCap(code) { state.stats.caps[code] = (state.stats.caps[code] || 0) + 1; }
 let state = loadState();
 let onlineBonus = 0; // points earned online (Team Rocket good deeds, duels, raid last hits), filled by dex-online.js
 function saveState() {
@@ -650,6 +670,7 @@ function capture(code) {
 
     const shiny = shinyRoll();
     register(p, shiny);
+    countCap(code);
     if (window.afterNewCapture) setTimeout(() => afterNewCapture(p), 0);
     queuePopup(shiny
       ? { kind: 'shiny', header: '¡¿QUÉ?! ¡Te salió un shiny!', img: pokeShinySprite(p.id), title: p.name + ' shiny', text: ptsText(p, true) }
@@ -662,6 +683,7 @@ function capture(code) {
         const b = pool[Math.floor(Math.random() * pool.length)];
         const bShiny = shinyRoll();
         register(b, bShiny);
+        countCap(b.code);
         queuePopup({
           kind: bShiny ? 'shiny' : 'normal',
           header: bShiny ? '¡Otro Pokémon apareció, y es shiny!' : '¡Otro Pokémon salvaje apareció!',
@@ -685,6 +707,7 @@ function capture(code) {
         text: 'Podés volver a recapturarlo en ' + min + ' min.' + (nx ? evoLine + scans + ' de ' + nx.n + '.' : ''), muted: true });
     } else {
       state.lastTry[code] = Date.now();
+      countCap(code);
       const gotShiny = !have.shiny && shinyRoll(p.rare ? POKE_ODDS.rerollShinyLegend : POKE_ODDS.rerollShiny);
       if (gotShiny) have.shiny = true;
       if (p.id === EEVEE_ID && !eeveeReady()) {
@@ -763,10 +786,27 @@ function handleHash() {
 }
 
 function showHostView() {
-  const sc = computeScore();
+  const sc = computeScore(), st = state.stats, esc = t => String(t).replace(/[<>&"]/g, '');
+  const region = (localStorage.getItem('pokedex_region') || '').trim();
+  document.getElementById('tcRegion').textContent = region ? 'Entrenador de ' + region : 'Ficha de entrenador';
   document.getElementById('hvName').textContent = state.name || 'Entrenador';
   document.getElementById('hvPts').textContent = sc.pts + onlineBonus;
-  document.getElementById('hvSub').textContent = 'puntos  ·  ' + sc.count + ' de ' + POKEMON.length + ' Pokémon' + (sc.fullTypes ? '  ·  ' + sc.fullTypes + ' grupo' + (sc.fullTypes > 1 ? 's' : '') + ' completo' + (sc.fullTypes > 1 ? 's' : '') : '');
+  document.getElementById('hvSub').textContent = sc.count + ' de ' + POKEMON.length + ' Pokémon' + (sc.shinies ? '  ·  ' + sc.shinies + ' shiny' : '') + (sc.fullTypes ? '  ·  ' + sc.fullTypes + ' grupo' + (sc.fullTypes > 1 ? 's' : '') + ' completo' + (sc.fullTypes > 1 ? 's' : '') : '');
+  const top = obj => { let best = null; Object.keys(obj || {}).forEach(k => { if (pokeByKey(k) && (!best || obj[k] > obj[best])) best = k; }); return best; };
+  const monBox = (title, key, value, empty) => {
+    if (!key) return '<div class="tc-box"><div class="k">' + title + '</div><div class="none">' + empty + '</div></div>';
+    const p = pokeByKey(key), c = state.caught[key];
+    return '<div class="tc-box"><div class="k">' + title + '</div><img src="' + (c && c.shiny ? pokeShinySprite(p.id) : pokeSprite(p.id)) + '"><div class="n">' + esc(p.name) + '</div><div class="k">' + value + '</div></div>';
+  };
+  const fav = top(st.caps), star = top(st.monWins);
+  const duels = st.duelW + st.duelL + st.duelD;
+  const rocket = (window.onlineBonusDetail && window.onlineBonusDetail.rocket) || 0;
+  let html = monBox('Más capturado', fav, fav ? 'capturado ' + st.caps[fav] + (st.caps[fav] === 1 ? ' vez' : ' veces') : '', 'Todavía nada') +
+    monBox('Estrella de combate', star, star ? st.monWins[star] + (st.monWins[star] === 1 ? ' ronda ganada' : ' rondas ganadas') : '', 'Sin rondas ganadas');
+  html += '<div class="tc-box"><div class="k">Duelos</div><div class="v">' + st.duelW + ' ganados</div><div class="n">' + (duels ? st.duelL + (st.duelL === 1 ? ' perdido, ' : ' perdidos, ') + st.duelD + (st.duelD === 1 ? ' empate' : ' empates') : 'Ninguno todavía') + '</div></div>';
+  html += '<div class="tc-box"><div class="k">Raids</div><div class="v">' + st.raids + '</div><div class="n">' + (st.lastHits ? st.lastHits + ' golpe' + (st.lastHits > 1 ? 's' : '') + ' final' + (st.lastHits > 1 ? 'es' : '') : 'peleadas') + '</div></div>';
+  if (rocket) html += '<div class="tc-box wide"><div class="k">Buenas acciones</div><div class="n">Devolviste ' + Math.round(rocket / ONLINE_POINTS.rocketReturn) + ' Pokébola' + (rocket / ONLINE_POINTS.rocketReturn > 1 ? 's' : '') + ' robada' + (rocket / ONLINE_POINTS.rocketReturn > 1 ? 's' : '') + ' por el Team Rocket</div></div>';
+  document.getElementById('tcGrid').innerHTML = html;
   const lines = [];
   const legends = POKEMON.filter(p => p.rare && state.caught[p.code]).map(p => p.name);
   if (legends.length) lines.push('Legendarios: ' + legends.join(', '));
@@ -774,10 +814,13 @@ function showHostView() {
   if (state.ditto && state.ditto.shiny) shinies.push('Ditto');
   if (state.snorlax && state.snorlax.shiny) shinies.push('Snorlax');
   if (shinies.length) lines.push('Shiny: ' + shinies.join(', '));
-  if (state.ditto) lines.push('Atrapó un Ditto');
-  if (state.snorlax) lines.push('Despertó a Snorlax');
-  if (state.missingno) lines.push('Sobrevivió a MissingNo.');
-  document.getElementById('hvExtra').innerHTML = lines.map(l => l.replace(/[<>&]/g, '')).join('<br>');
+  const specials = [];
+  if (state.ditto) specials.push('atrapó un Ditto');
+  if (state.snorlax) specials.push('despertó a Snorlax');
+  if (state.raidMons[150]) specials.push('capturó a Mewtwo');
+  if (state.missingno) specials.push('sobrevivió a MissingNo.');
+  if (specials.length) lines.push(specials.join(', ').replace(/^./, c => c.toUpperCase()));
+  document.getElementById('hvExtra').innerHTML = lines.map(esc).join('<br>');
   document.getElementById('hvTime').textContent = new Date().toLocaleTimeString('es-CR', { hour: '2-digit', minute: '2-digit' });
   document.getElementById('hostView').classList.remove('hidden');
 }

@@ -134,6 +134,7 @@
     });
     Online.ref('bonus/' + Online.uid).on('value', s => {
       const b = s.val() || {};
+      window.onlineBonusDetail = b;
       onlineBonus = Object.values(b).reduce((a, v) => a + (v || 0), 0);
       render();
     });
@@ -345,6 +346,7 @@
     const boss = raidBoss(raid.bossKey);
     $('raidView').classList.add('hidden');
     if (raid.status === 'escaped') {
+      state.stats.raids++; state.stats.raidDmg += myDmg;
       saveState();
       queuePopup({ kind: 'normal', header: '¡' + boss.name + ' huyó!', img: boss.shiny ? pokeShinySprite(boss.id) : pokeSprite(boss.id), title: 'Se escapó', text: 'No le bajaron toda la vida a tiempo. Será la próxima', muted: true });
       return;
@@ -361,8 +363,9 @@
       if (!state.raidMons[boss.id]) state.raidMons[boss.id] = { t: Date.now(), shiny: !!boss.shiny };
       text = boss.name + ' quedó en tu Pokédex, +' + POKE_POINTS.snorlax + ' puntos';
     }
-    saveState(); render();
     const lastHit = raid.winnerUid === Online.uid;
+    state.stats.raids++; state.stats.raidDmg += myDmg; if (lastHit) state.stats.lastHits++;
+    saveState(); render();
     queuePopup({
       kind: lastHit || boss.shiny ? 'shiny' : 'normal',
       header: lastHit ? '¡Diste el golpe final!' : '¡Derrotaron a ' + boss.name + '!',
@@ -510,6 +513,13 @@
             (iWin ? '<div class="sub">+' + ONLINE_POINTS.duelWin + ' puntos para la tabla final</div>' : '');
           if (duel.status !== 'done') { const id = duelId, w = draw ? 'draw' : (myWins > rivalWins ? duelSide : other(duelSide)); setTimeout(() => Online.ref('duels/' + id).update({ status: 'done', winner: w }), 0); }
           const seenKey = 'dl' + duelId + '_' + duel.t;
+          if (!state.seen['st' + seenKey]) {
+            state.seen['st' + seenKey] = 1;
+            const st = state.stats;
+            if (draw) st.duelD++; else if (iWin) st.duelW++; else st.duelL++;
+            results.forEach(x => { if (x.w === duelSide) { const m = duelSide === 'a' ? x.ma : x.mb; st.monWins[m.code] = (st.monWins[m.code] || 0) + 1; } });
+            saveState();
+          }
           if (iWin && !state.seen[seenKey]) { state.seen[seenKey] = 1; saveState(); Online.addBonus(Online.uid, 'duel', ONLINE_POINTS.duelWin); }
         } else if (!cur[duelSide]) {
           html += '<div class="sub">Ronda ' + (results.length + 1) + ': ¿a quién mandás?</div><div class="pick-grid">' +
