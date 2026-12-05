@@ -9,7 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
-<script src="pokemon-online.js?v=1796439725"></script>
+<script src="pokemon-online.js?v=1796442984"></script>
 <style>
   :root {
     --cream: #FFFBF2;
@@ -361,10 +361,11 @@
     </div>
 
     <div class="poke-tab hidden" id="tab-jefe">
-      <div class="note">Elegí un jefe y se abre la sala: en la pantalla sale el QR y la gente se une desde su Pokédex eligiendo con qué Pokémon pelear. A los 30 segundos empieza la pelea: todos tocan el teléfono hasta bajarle la vida. El último golpe gana el premio y todos los que pegaron lo capturan. Si no lo bajan en 60 segundos, huye.</div>
+      <div class="note">Elegí un jefe y se abre la sala: en la pantalla sale el QR y la gente se une desde su Pokédex eligiendo con qué Pokémon pelear. Cuando estén todos, tocá "Empezar la pelea": todos tocan el teléfono hasta bajarle la vida. La vida crece con la cantidad de gente unida. El último golpe gana el premio y todos los que pegaron lo capturan. Si no lo bajan en 75 segundos, huye.</div>
       <div id="raidStatus" style="font-size:14px; font-weight:bold; margin:10px 0;"></div>
       <div class="boss-grid" id="raidBossGrid"></div>
-      <button id="raidStartNow">Empezar la pelea ya</button>
+      <label style="display:block; margin:8px 0; font-size:14px;">Dificultad: <select id="raidDiff"><option value="facil">Fácil</option><option value="normal" selected>Normal</option><option value="dificil">Difícil</option></select></label>
+      <button id="raidStartNow">Empezar la pelea</button>
       <button id="raidClose" style="background:#eee;">Cerrar el raid (quitarlo de la pantalla)</button>
     </div>
 
@@ -1492,6 +1493,6 @@ document.getElementById('generateCardsBtn').onclick = async () => {
 };
 </script>
 <script src="pokemon-control.js?v=1796437860"></script>
-<script src="control-online.js?v=1796440831"></script>
+<script src="control-online.js?v=1796442984"></script>
 </body>
 </html>

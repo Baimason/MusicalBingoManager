@@ -431,7 +431,7 @@ function mostrarRaid(msg) {
     }
   }
   if (r.status === 'lobby') {
-    document.getElementById('rtCount').innerHTML = 'Empieza en <span class="rt-big">' + r.startIn + '</span> s  ·  ' + r.joined.length + ' entrenadores listos';
+    document.getElementById('rtCount').innerHTML = '<span class="rt-big">' + r.joined.length + '</span> ' + (r.joined.length === 1 ? 'entrenador listo' : 'entrenadores listos') + '  ·  la pelea empieza cuando el anfitrión diga';
     document.getElementById('rtChips').innerHTML = r.joined.map(j => '<span class="rt-chip"><img src="' + (j.shiny ? pokeShinySprite(j.id) : pokeSprite(j.id)) + '">' + escHtml(j.n) + '</span>').join('');
   }
   if (r.status === 'active') {

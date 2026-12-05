@@ -376,8 +376,7 @@
     const active = raid.status === 'active';
     $('tapBtn').classList.toggle('off', !active);
     if (raid.status === 'lobby') {
-      const left = Math.max(0, Math.ceil(((raid.startAt || 0) - Online.now()) / 1000));
-      $('raidMsg').textContent = 'Esperando a que empiece' + (left ? ' (' + left + ' s)' : '...') + '. ¡Preparate para tocar sin parar!';
+      $('raidMsg').textContent = 'Esperando a que el anfitrión empiece la pelea. ¡Preparate para tocar sin parar!';
     } else if (active) {
       const left = Math.max(0, Math.ceil(((raid.endAt || 0) - Online.now()) / 1000));
       $('raidMsg').textContent = '¡Tocá! Quedan ' + left + ' s antes de que huya';

@@ -26,7 +26,9 @@ const RAID_BOSSES = [
   { key: 'snorlax', id: 143, name: 'Snorlax', type: null },
   { key: 'mewtwo', id: 150, name: 'Mewtwo', type: null }
 ];
-const RAID_CFG = { hpPerPlayer: 1200, dmgPerTap: 10, maxTapsPerSec: 8, durationSec: 60, lobbySec: 30 };
+// Boss HP = hpPerPlayer x players who joined x difficulty. The host starts the fight by hand.
+const RAID_CFG = { hpPerPlayer: 3600, dmgPerTap: 10, maxTapsPerSec: 8, durationSec: 75 };
+const RAID_DIFFICULTY = { facil: 0.6, normal: 1, dificil: 1.5 };
 const ONLINE_POINTS = { rocketReturn: 3, duelWin: 3, raidLastHit: 5 };
 
 function raidBoss(key) { return RAID_BOSSES.find(b => b.key === key) || null; }

@@ -28,7 +28,7 @@
     else {
       const boss = raidBoss(raid.bossKey);
       const joined = Object.keys(raid.joined || {}).length;
-      if (raid.status === 'lobby') st.textContent = boss.name + ': sala abierta, ' + joined + ' unidos. Empieza en ' + secsLeft(raid.startAt) + ' s.';
+      if (raid.status === 'lobby') st.textContent = boss.name + ': sala abierta, ' + joined + (joined === 1 ? ' unido' : ' unidos') + '. Tocá "Empezar la pelea" cuando estén todos.';
       else if (raid.status === 'active') st.textContent = boss.name + ': ¡peleando! Vida ' + Math.round(raid.hp) + ' de ' + raid.maxHp + ', quedan ' + secsLeft(raid.endAt) + ' s.';
       else if (raid.status === 'won') st.textContent = boss.name + ' derrotado. Último golpe: ' + raid.winnerName + '.';
       else if (raid.status === 'escaped') st.textContent = boss.name + ' huyó.';
@@ -43,13 +43,13 @@
     if (!Online.available) return;
     if (raid && (raid.status === 'lobby' || raid.status === 'active') && !confirm('Ya hay un raid en curso. ¿Cambiarlo por ' + b.name + '?')) return;
     dmgMap = {}; winnerSet = false;
-    await Online.ref('raid').set({ id: 'r' + Date.now(), bossKey: b.key, status: 'lobby', startAt: Online.now() + RAID_CFG.lobbySec * 1000, hp: 0, maxHp: 0 });
+    await Online.ref('raid').set({ id: 'r' + Date.now(), bossKey: b.key, status: 'lobby', hp: 0, maxHp: 0 });
   }
 
   async function beginFight() {
     if (!raid || raid.status !== 'lobby') return;
     const n = Math.max(1, Object.keys(raid.joined || {}).length);
-    const maxHp = n * RAID_CFG.hpPerPlayer;
+    const maxHp = Math.round(n * RAID_CFG.hpPerPlayer * (RAID_DIFFICULTY[$('raidDiff').value] || 1));
     dmgMap = {}; winnerSet = false;
     await Online.ref('raid').update({ status: 'active', maxHp, hp: maxHp, endAt: Online.now() + RAID_CFG.durationSec * 1000 });
   }
@@ -76,7 +76,6 @@
 
   function tick() {
     if (!Online.available || !raid) return;
-    if (raid.status === 'lobby' && Online.now() >= raid.startAt) beginFight();
     if (raid.status === 'active' && Online.now() >= raid.endAt && !winnerSet) {
       winnerSet = true;
       Online.ref('raid').update({ status: 'escaped' });
@@ -92,7 +91,7 @@
     const top = Object.values(raid.dmg || {}).sort((a, b) => b.d - a.d).slice(0, 6);
     syncChannel.postMessage({
       tipo: 'raid', dexUrl: pokeCfg.dexUrl,
-      raid: { id: raid.id, status: raid.status, boss, hp: raid.hp, maxHp: raid.maxHp, startIn: secsLeft(raid.startAt), endIn: secsLeft(raid.endAt), winnerName: raid.winnerName, joined, top }
+      raid: { id: raid.id, status: raid.status, boss, hp: raid.hp, maxHp: raid.maxHp, endIn: secsLeft(raid.endAt), winnerName: raid.winnerName, joined, top }
     });
   }
 
