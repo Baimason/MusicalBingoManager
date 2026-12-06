@@ -164,6 +164,7 @@ const POKE_ODDS = {
   rerollShinyLegend: 8, // same, for the legendary birds
   recapGift: 8,       // re-capturing a Pokémon with nothing left to evolve brings a stone or an egg
   shinyTrainFactor: 0.7, // a shiny trains the next stages of its line into shiny 30% faster (3 to 2, Magikarp 10 to 7)
+  stoneCooldownMin: 15,  // each stone QR can be picked up again after this many minutes
   rerollCooldownMin: 5,
   rerollCooldownLegendMin: 15  // longer wait for the legendary birds, so nobody farms them
 };

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#C0262D">
 <title>Pokédex del Bingo</title>
 <script src="pokedex-info.js?v=1796510235"></script>
-<script src="pokemon-data.js?v=1796495893"></script>
+<script src="pokemon-data.js?v=1796595321"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -811,10 +811,14 @@ function specialCapture(kind, code) {
   }
   if (kind === 'stone') {
     const stone = STONES.find(s => s.code === code), st = STONE_TYPES[stone.type];
-    if (state.stonesSeen[code]) {
-      queuePopup({ kind: 'normal', header: 'Ya recogiste esta piedra', img: stoneSprite(stone.type), title: st.name, text: 'Buscá otra escondida por la casa', muted: true });
+    // Each stone QR can be picked up again after a cooldown (older saves stored 1, which counts as long ago).
+    const lastStone = state.stonesSeen[code] > 1 ? state.stonesSeen[code] : 0;
+    const stoneWait = lastStone ? POKE_ODDS.stoneCooldownMin * 60000 - (Date.now() - lastStone) : 0;
+    if (stoneWait > 0) {
+      queuePopup({ kind: 'normal', header: 'Ya recogiste esta piedra hace poco', img: stoneSprite(stone.type), title: st.name,
+        text: 'Volvé en ' + Math.ceil(stoneWait / 60000) + ' min para recogerla otra vez, o buscá otra escondida por la casa', muted: true });
     } else {
-      state.stonesSeen[code] = 1;
+      state.stonesSeen[code] = Date.now();
       state.bag[stone.type] = (state.bag[stone.type] || 0) + 1;
       saveState(); render();
       if (stoneTargets(stone.type).length) { openStonePicker(stone.type); return; }
