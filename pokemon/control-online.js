@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? '' : s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 
-  let raid = null, dmgMap = {}, winnerSet = false, hpTimer = null;
+  let raid = null, dmgMap = {}, winnerSet = false, hpTimer = null, lastHpWrite = 0;
   let players = {}, bonus = {}, tablaShown = false;
 
   // ---------- Raid ----------
@@ -57,6 +57,7 @@
   function onDmg(uid, v) {
     if (!raid || raid.status !== 'active' || winnerSet || !v) return;
     dmgMap[uid] = v;
+    if (Online.now() >= raid.endAt) { winnerSet = true; Online.ref('raid').update({ status: 'escaped' }); return; }
     const total = Object.values(dmgMap).reduce((a, x) => a + (x.d || 0), 0);
     if (total >= raid.maxHp) {
       // The write that pushed the total over the max is the last hit (events arrive in server order).
@@ -66,7 +67,10 @@
       Online.addBonus(uid, 'raid', ONLINE_POINTS.raidLastHit);
       return;
     }
+    // Write right away when possible: event callbacks are not slowed down in background tabs, timers are.
+    if (Date.now() - lastHpWrite >= 250) { lastHpWrite = Date.now(); clearTimeout(hpTimer); hpTimer = null; Online.ref('raid/hp').set(Math.max(0, raid.maxHp - total)); return; }
     if (!hpTimer) hpTimer = setTimeout(() => {
+      lastHpWrite = Date.now();
       hpTimer = null;
       if (!raid || raid.status !== 'active' || winnerSet) return;
       const t = Object.values(dmgMap).reduce((a, x) => a + (x.d || 0), 0);
@@ -92,7 +96,7 @@
     const top = Object.values(raid.dmg || {}).sort((a, b) => b.d - a.d).slice(0, 6);
     syncChannel.postMessage({
       tipo: 'raid', dexUrl: pokeCfg.dexUrl,
-      raid: { id: raid.id, status: raid.status, boss, hp: raid.hp, maxHp: raid.maxHp, endIn: secsLeft(raid.endAt), winnerName: raid.winnerName, joined, top }
+      raid: { id: raid.id, status: raid.status, boss, hp: raid.status === 'active' ? Math.max(0, raid.maxHp - Object.values(raid.dmg || {}).reduce((a, x) => a + ((x && x.d) || 0), 0)) : raid.hp, maxHp: raid.maxHp, endIn: secsLeft(raid.endAt), winnerName: raid.winnerName, joined, top }
     });
   }
 

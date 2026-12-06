@@ -404,7 +404,9 @@
       $('raidClose').onclick = () => v.classList.add('hidden');
       $('tapBtn').addEventListener('pointerdown', onTap);
     }
-    const hp = raid.status === 'lobby' ? 1 : Math.max(0, (raid.hp || 0) / (raid.maxHp || 1));
+    // HP from the damage list itself, so it drops even if the host's panel is in a background tab.
+    const dealt = Object.values(raid.dmg || {}).reduce((a, x) => a + ((x && x.d) || 0), 0);
+    const hp = raid.status === 'lobby' ? 1 : raid.status === 'won' ? 0 : Math.max(0, ((raid.maxHp || 0) - dealt) / (raid.maxHp || 1));
     $('raidHp').firstElementChild.style.width = (hp * 100) + '%';
     $('raidHp').classList.toggle('low', hp < 0.25);
     const active = raid.status === 'active';
