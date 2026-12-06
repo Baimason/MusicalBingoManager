@@ -702,14 +702,18 @@ const eeveeReady = () => state.eeveeReady !== false;
 // True when the only thing missing to use this stone is a fresh Eevee.
 function needsFreshEevee(type) {
   const ev = pokeById(EEVEE_ID), t = POKE_EVOS[EEVEE_ID].stone[type];
-  return !!(t && owns(ev) && !eeveeReady() && !state.caught[pokeById(t).code]);
+  const target = t && state.caught[pokeById(t).code], evShiny = !!(state.caught[ev.code] && state.caught[ev.code].shiny);
+  return !!(t && owns(ev) && !eeveeReady() && (!target || (evShiny && !target.shiny)));
 }
 
 function stoneTargets(type) {
-  // Your Pokémon that this stone can evolve into something you do not have yet.
+  // Your Pokémon that this stone can evolve into something you do not have yet, or, when yours is shiny,
+  // into one you have that is not shiny yet (it becomes shiny).
+  const isShiny = p => !!(state.caught[p.code] && state.caught[p.code].shiny);
   return POKEMON.filter(p => owns(p) && POKE_EVOS[p.id] && POKE_EVOS[p.id].stone && POKE_EVOS[p.id].stone[type] && (p.id !== EEVEE_ID || eeveeReady()))
     .map(p => ({ from: p, to: pokeById(POKE_EVOS[p.id].stone[type]) }))
-    .filter(x => x.to && !state.caught[x.to.code]);
+    .filter(x => x.to && (!state.caught[x.to.code] || (isShiny(x.from) && !isShiny(x.to))))
+    .map(x => Object.assign(x, { upgrade: !!state.caught[x.to.code] }));
 }
 
 function openStonePicker(type) {
@@ -718,7 +722,7 @@ function openStonePicker(type) {
   const box = document.getElementById('stoneBox');
   box.innerHTML = '<img src="' + stoneSprite(type) + '" style="width:72px;height:72px;image-rendering:pixelated"><h2>' + st.name + '</h2>' +
     (opts.length ? '<p>¿En cuál Pokémon la usás?</p><div class="grid">' + opts.map((o, i) =>
-      '<div class="mon" data-i="' + i + '" style="cursor:pointer"><img src="' + pokeSprite(o.from.id) + '"><div class="nm">' + o.from.name + '</div><div class="num">se vuelve ' + o.to.name + '</div></div>').join('') + '</div>'
+      '<div class="mon" data-i="' + i + '" style="cursor:pointer"><img src="' + (o.upgrade ? pokeShinySprite(o.from.id) : pokeSprite(o.from.id)) + '"><div class="nm">' + o.from.name + (o.upgrade ? ' shiny' : '') + '</div><div class="num">' + (o.upgrade ? 'tu ' + o.to.name + ' se vuelve shiny' : 'se vuelve ' + o.to.name) + '</div></div>').join('') + '</div>'
       : '<p>' + (needsFreshEevee(type) ? 'Tu Eevee ya evolucionó. Recapturá otro Eevee para poder usar esta piedra.' : 'Todavía no tenés ningún Pokémon que pueda evolucionar con esta piedra.') + ' Queda guardada en tu mochila.</p>') +
     '<button class="btn-full" id="stoneClose" style="margin-top:12px;background:#eee">' + (opts.length ? 'Guardarla para después' : 'Ok') + '</button>';
   ov.classList.remove('hidden');
