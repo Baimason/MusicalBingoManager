@@ -1183,6 +1183,26 @@ document.getElementById('btnReset').onclick = () => {
 
 window.addEventListener('hashchange', handleHash);
 window.addEventListener('storage', e => { if (e.key === STORE_KEY) { state = loadState(); render(); } });
+
+// Only one tab per Pokédex stays online: a new tab (for example one opened by the Android camera) tells
+// the older ones to disconnect, so they stop using one of the database's limited connections.
+(function singleTab() {
+  if (!window.BroadcastChannel) return;
+  const ch = new BroadcastChannel('pokedex_tab_' + STORE_KEY), me = Date.now() + '_' + Math.random();
+  let asleep = false;
+  ch.onmessage = e => {
+    if (!e.data || e.data.type !== 'hello' || e.data.id === me || asleep) return;
+    asleep = true;
+    try { if (window.firebase && firebase.apps.length) firebase.database().goOffline(); } catch (err) {}
+    stopScan && stopScan();
+    const ov = document.createElement('div');
+    ov.className = 'overlay'; ov.style.zIndex = 200;
+    ov.innerHTML = '<div class="modal"><h2>Pokédex abierta en otra pestaña</h2><p>Para que todo funcione bien, seguí jugando en la pestaña nueva. Podés cerrar esta.</p><button class="btn-full" id="tabWake">Usar esta pestaña</button></div>';
+    document.body.appendChild(ov);
+    document.getElementById('tabWake').onclick = () => location.reload();
+  };
+  ch.postMessage({ type: 'hello', id: me });
+})();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !popupOpen) { state = loadState(); render(); } });
 
 render();
