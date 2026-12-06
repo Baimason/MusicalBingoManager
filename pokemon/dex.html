@@ -666,6 +666,14 @@ function nextRecapEvo(base) {
 }
 
 // Registers `to` (keeping the shine of `from`) and shows the evolution animation.
+// After a shiny evolution: if a later stage of the line is caught but not shiny, say how to train it.
+function shinyNextHint(to, shiny) {
+  const e = POKE_EVOS[to.id], nx = shiny && e && e.recap && pokeById(e.recap), have = nx && state.caught[nx.code];
+  if (!have || have.shiny) return '';
+  let base = to; for (let g = 0; g < 4; g++) { const par = POKEMON.find(q => POKE_EVOS[q.id] && POKE_EVOS[q.id].recap === base.id && q.code); if (!par) break; base = par; }
+  return '. Seguí recapturando a ' + base.name + ' para que tu ' + nx.name + ' también sea shiny';
+}
+
 function evolvePopup(from, to, header) {
   const fromShiny = !!(state.caught[from.code] && state.caught[from.code].shiny);
   const already = state.caught[to.code];
@@ -677,7 +685,7 @@ function evolvePopup(from, to, header) {
     morphTo: {
       header: '¡' + from.name + ' evolucionó en ' + to.name + '!', img: shiny ? pokeShinySprite(to.id) : pokeSprite(to.id),
       title: to.name + (shiny ? ' shiny' : ''),
-      text: already ? (shiny && !wasShiny ? 'Ya lo tenías, ¡pero ahora es shiny!' : 'Ya lo tenías en tu Pokédex') : ptsText(to, shiny)
+      text: (already ? (shiny && !wasShiny ? 'Ya lo tenías, ¡pero ahora es shiny!' : 'Ya lo tenías en tu Pokédex') : ptsText(to, shiny)) + shinyNextHint(to, shiny)
     },
     button: '¡Genial!', morphSound: 'evolve'
   });
