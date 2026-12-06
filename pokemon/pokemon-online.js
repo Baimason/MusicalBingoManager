@@ -29,7 +29,12 @@ const RAID_BOSSES = [
 // Boss HP = hpPerPlayer x players who joined x difficulty. The host starts the fight by hand.
 const RAID_CFG = { hpPerPlayer: 3600, dmgPerTap: 10, maxTapsPerSec: 8, durationSec: 75 };
 const RAID_DIFFICULTY = { facil: 0.6, normal: 1, dificil: 1.5 };
-const ONLINE_POINTS = { rocketReturn: 3, duelWin: 3, raidLastHit: 5 };
+const ONLINE_POINTS = { rocketReturn: 3, duelWin: 3, raidLastHit: 5, raidJoin: 1, raidTop: [3, 2, 1] };
+// Damage ranking of a raid: highest first, ties broken by uid so every device agrees.
+function raidRanking(dmg) {
+  return Object.keys(dmg || {}).map(uid => ({ uid, d: (dmg[uid] && dmg[uid].d) || 0, n: (dmg[uid] && dmg[uid].n) || '' }))
+    .filter(x => x.d > 0).sort((a, b) => (b.d - a.d) || (a.uid < b.uid ? -1 : 1));
+}
 
 function raidBoss(key) { return RAID_BOSSES.find(b => b.key === key) || null; }
 function raidMultiplier(attType, bossType) {

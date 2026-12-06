@@ -444,7 +444,7 @@ function mostrarRaid(msg) {
     document.getElementById('rtTime').textContent = 'Quedan ' + r.endIn + ' segundos';
   }
   const top = document.getElementById('rtTop');
-  if (top) top.innerHTML = r.top.map((t, i) => '<span>' + (i + 1) + '. ' + escHtml(t.n) + ' ' + t.d + '</span>').join('');
+  if (top) top.innerHTML = r.top.map((t, i) => '<span>' + (i + 1) + '. ' + escHtml(t.n) + ' ' + t.d + (r.status === 'won' && i < 3 ? ' (+' + [3, 2, 1][i] + ')' : '') + '</span>').join('');
 }
 
 function mostrarTabla(rows) {

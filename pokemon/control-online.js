@@ -63,8 +63,11 @@
       // The write that pushed the total over the max is the last hit (events arrive in server order).
       winnerSet = true;
       clearTimeout(hpTimer); hpTimer = null;
-      Online.ref('raid').update({ status: 'won', hp: 0, winnerUid: uid, winnerName: v.n || 'Alguien' });
+      const finalDmg = Object.assign({}, raid.dmg || {}, dmgMap);
+      Online.ref('raid').update({ status: 'won', hp: 0, winnerUid: uid, winnerName: v.n || 'Alguien', dmg: finalDmg });
       Online.addBonus(uid, 'raid', ONLINE_POINTS.raidLastHit);
+      // Everyone who hit it: +1, plus the damage podium.
+      raidRanking(finalDmg).forEach((x, i) => Online.addBonus(x.uid, 'raid', ONLINE_POINTS.raidJoin + (ONLINE_POINTS.raidTop[i] || 0)));
       return;
     }
     // Write right away when possible: event callbacks are not slowed down in background tabs, timers are.
@@ -93,7 +96,7 @@
     if (!raid) return;
     const boss = raidBoss(raid.bossKey);
     const joined = Object.values(raid.joined || {}).map(j => ({ n: j.n, id: j.id, shiny: j.shiny }));
-    const top = Object.values(raid.dmg || {}).sort((a, b) => b.d - a.d).slice(0, 6);
+    const top = raidRanking(raid.dmg).slice(0, 6);
     syncChannel.postMessage({
       tipo: 'raid', dexUrl: pokeCfg.dexUrl,
       raid: { id: raid.id, status: raid.status, boss, hp: raid.status === 'active' ? Math.max(0, raid.maxHp - Object.values(raid.dmg || {}).reduce((a, x) => a + ((x && x.d) || 0), 0)) : raid.hp, maxHp: raid.maxHp, endIn: secsLeft(raid.endAt), winnerName: raid.winnerName, joined, top }

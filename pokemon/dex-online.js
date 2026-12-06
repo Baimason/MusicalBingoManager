@@ -476,13 +476,16 @@
       text = boss.name + ' quedó en tu Pokédex, +' + POKE_POINTS.snorlax + ' puntos';
     }
     const lastHit = raid.winnerUid === Online.uid;
+    const rank = raidRanking(raid.dmg).findIndex(x => x.uid === Online.uid);
+    const podium = rank >= 0 ? (ONLINE_POINTS.raidTop[rank] || 0) : 0;
+    const extra = '. +' + ONLINE_POINTS.raidJoin + ' por participar' + (podium ? ', +' + podium + ' por quedar ' + ['primero', 'segundo', 'tercero'][rank] + ' en daño' : '');
     state.stats.raids++; state.stats.raidDmg += myDmg; if (lastHit) state.stats.lastHits++;
     saveState(); render();
     queuePopup({
       kind: lastHit || boss.shiny ? 'shiny' : 'normal', ball: 'auto',
       header: lastHit ? '¡Diste el golpe final!' : '¡Derrotaron a ' + boss.name + '!',
       img: boss.shiny ? pokeShinySprite(boss.id) : pokeSprite(boss.id), title: '¡Capturaste a ' + boss.name + '!',
-      text: text + (lastHit ? '. +' + ONLINE_POINTS.raidLastHit + ' puntos por el último golpe, ¡y te ganaste el premio!' : '. El último golpe fue de ' + (raid.winnerName || 'alguien'))
+      text: text + extra + (lastHit ? '. +' + ONLINE_POINTS.raidLastHit + ' puntos por el último golpe, ¡y te ganaste el premio!' : '. El último golpe fue de ' + (raid.winnerName || 'alguien'))
     });
   }
 
