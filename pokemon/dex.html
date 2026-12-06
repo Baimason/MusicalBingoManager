@@ -118,6 +118,12 @@
   .capture-img.cry, .de-img.cry { animation: cryShake .45s; }
   @keyframes cryShake { 0%,100% { transform: rotate(0) scale(1); } 25% { transform: rotate(-6deg) scale(1.06); } 50% { transform: rotate(5deg) scale(1.08); } 75% { transform: rotate(-3deg) scale(1.04); } }
   .mon:not(.missing) { cursor: pointer; }
+  .cd { margin-top: 5px; }
+  .cd-bar { height: 7px; border-radius: 4px; background: #E6DED0; border: 2px solid var(--outline); overflow: hidden; }
+  .cd-bar i { display: block; height: 100%; width: 0; background: #F2A33A; transition: width .6s; }
+  .cd span { display: block; font-size: 10px; font-weight: bold; color: #8a7a5c; margin-top: 2px; line-height: 1.1; }
+  .cd.ready .cd-bar i { background: #5CB85C; }
+  .cd.ready span { color: #3B8A3B; }
   .dex-entry { text-align: left; max-height: 88vh; overflow-y: auto; }
   .de-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .de-num { font-weight: 900; color: #C62828; font-size: 15px; }
@@ -365,6 +371,7 @@ function monCard(id, name, have, shiny, typeKey, extraClass, star, customImg) {
 }
 
 function render() {
+  setTimeout(updateCooldowns, 0);
   document.getElementById('badgeName').textContent = state.name || 'Entrenador';
   document.getElementById('badgeAvatar').src = trainerSprite(state.avatar);
   const sc = computeScore();
@@ -397,6 +404,7 @@ function render() {
     const el = monCard(p.id, p.name, !!c, c && c.shiny, p.type, c && c.stolen ? 'stolen' : '', p.rare);
     if (c && c.stolen) el.insertAdjacentHTML('beforeend', '<div class="stolen-tag">ROBADO</div>');
     if (c) el.onclick = () => openDexEntry(p.id, c.shiny, p.code);
+    if (c && !c.stolen && p.where !== 'evo') el.insertAdjacentHTML('beforeend', '<div class="cd" data-code="' + p.code + '"><div class="cd-bar"><i></i></div><span></span></div>');
     grid.appendChild(el);
   });
   const special = (el, id, shiny) => { el.onclick = () => openDexEntry(id, shiny); grid.appendChild(el); };
@@ -1176,6 +1184,26 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !p
 render();
 checkEggs();
 setInterval(() => { checkEggs(); if (!popupOpen) render(); }, 20000);
+
+// Re-capture cooldown bar under each scannable Pokémon: empties as the wait runs out.
+function cooldownLeft(code) {
+  const p = pokeByCode(code), have = state.caught[code];
+  if (!p || !have) return 0;
+  const min = p.rare ? POKE_ODDS.rerollCooldownLegendMin : POKE_ODDS.rerollCooldownMin;
+  const last = state.lastTry[code] || have.t || 0;
+  return { left: Math.max(0, min * 60000 - (Date.now() - last)), total: min * 60000 };
+}
+function updateCooldowns() {
+  document.querySelectorAll('#grid .cd').forEach(el => {
+    const cd = cooldownLeft(el.dataset.code);
+    const ready = !cd || cd.left <= 0;
+    el.classList.toggle('ready', ready);
+    el.querySelector('i').style.width = ready ? '100%' : (100 - cd.left / cd.total * 100).toFixed(1) + '%';
+    const m = ready ? 0 : Math.ceil(cd.left / 60000);
+    el.querySelector('span').textContent = ready ? '¡Listo!' : (cd.left < 60000 ? 'Menos de 1 min' : 'Faltan ' + m + ' min');
+  });
+}
+setInterval(updateCooldowns, 5000);
 if (location.hash) handleHash();
 else if (!state.name) showNamePrompt();
 </script>
