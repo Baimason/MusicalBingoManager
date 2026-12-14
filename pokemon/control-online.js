@@ -108,7 +108,7 @@
     return Object.entries(players).filter(([, p]) => p && p.name).map(([uid, p]) => {
       const b = bonus[uid] || {};
       const extra = (b.rocket || 0) + (b.duel || 0) + (b.raid || 0);
-      return { name: p.name, avatar: p.avatar || '', pts: (p.pts || 0) + extra, count: p.count || 0, shinies: p.shinies || 0, extra };
+      return { name: p.name, avatar: p.avatar || '', pts: (p.pts || 0) + extra, count: p.count || 0, shinies: p.shinies || 0, extra, code: p.code || '' };
     }).sort((a, b) => b.pts - a.pts);
   }
 
@@ -170,21 +170,28 @@
   $('newEventBtn').onclick = async () => {
     if (!Online.available) return;
     if (!confirm('Empieza un evento nuevo: se borran la tabla del evento, los raids, los duelos y las Pokébolas perdidas. Las Pokédex y las partidas guardadas se mantienen. ¿Seguir?')) return;
+    // Keep this event's final table in the history, so it counts in the global table even for people
+    // whose Pokédex never uploads a saved game.
+    const oldId = (await Online.ref('config/eventId').get()).val() || 'inicial';
+    const rows = tableRows();
+    if (rows.length) await Online.ref('history/' + oldId).set({ t: Date.now(), rows: rows.map(r => ({ name: r.name, avatar: r.avatar || '', pts: r.pts, count: r.count, shinies: r.shinies, code: r.code || '' })) });
     await Promise.all(['players', 'bonus', 'raid', 'duels', 'rockets'].map(k => Online.ref(k).remove()));
     await Online.ref('config/eventId').set('ev' + Date.now().toString(36));
     $('savesStatus').textContent = 'Evento nuevo listo. La tabla del evento arranca de cero.';
   };
   $('savesDownloadBtn').onclick = async () => {
     if (!Online.available) { $('savesStatus').textContent = 'Sin conexión con Firebase.'; return; }
-    const saves = (await Online.ref('saves').get()).val() || {};
-    const eventId = (await Online.ref('config/eventId').get()).val() || 'inicial';
-    const blob = new Blob([JSON.stringify({ app: 'bingo-pokemon-saves', saved: new Date().toISOString(), eventId, saves })], { type: 'application/json' });
+    const all = (await Online.ref().get()).val() || {};
+    const saves = all.saves || {}, eventId = (all.config && all.config.eventId) || 'inicial';
+    // Everything that matters: full saved games, the current event table and bonuses, past event tables and settings.
+    const blob = new Blob([JSON.stringify({ app: 'bingo-pokemon-saves', saved: new Date().toISOString(), eventId, saves,
+      players: all.players || {}, bonus: all.bonus || {}, history: all.history || {}, config: all.config || {} })], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'partidas_bingo_pokemon_' + new Date().toISOString().slice(0, 10) + '.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    $('savesStatus').textContent = 'Respaldo descargado: ' + Object.keys(saves).length + ' partidas.';
+    $('savesStatus').textContent = 'Respaldo descargado: ' + Object.keys(saves).length + ' partidas completas, ' + Object.keys(all.players || {}).length + ' jugadores en la tabla del evento, ' + Object.keys(all.history || {}).length + ' eventos anteriores.';
   };
   $('savesLoadBtn').onclick = () => $('savesFileInput').click();
   $('savesFileInput').onchange = async e => {
@@ -201,15 +208,30 @@
         if (current[code] && (current[code].t || 0) >= (sv.t || 0)) { kept++; continue; }
         await Online.ref('saves/' + code).set(sv); added++;
       }
-      $('savesStatus').textContent = 'Respaldo cargado: ' + added + ' partidas restauradas' + (kept ? ', ' + kept + ' ya estaban al día' : '') + '.';
+      const curHist = (await Online.ref('history').get()).val() || {};
+      let hist = 0;
+      for (const [id, h] of Object.entries(j.history || {})) if (!curHist[id]) { await Online.ref('history/' + id).set(h); hist++; }
+      $('savesStatus').textContent = 'Respaldo cargado: ' + added + ' partidas restauradas' + (kept ? ', ' + kept + ' ya estaban al día' : '') + (hist ? ', ' + hist + ' eventos anteriores' : '') + '.';
     } catch (err) { $('savesStatus').textContent = 'No se pudo cargar: ' + err.message; }
   };
 
   // Global table from saved games.
-  let saves = {};
+  let saves = {}, history = {};
+  // Saved games already carry their global points. People without a saved game (they never opened the new
+  // Pokédex) come from the archived event tables, matched by trainer code when there is one, otherwise by name.
   function globalRows() {
-    return Object.values(saves).filter(s => s && s.name).map(s => ({ name: s.name, avatar: s.avatar || '', pts: s.global || 0, count: s.count || 0, shinies: s.shinies || 0 }))
-      .sort((a, b) => b.pts - a.pts);
+    const out = {};
+    Object.entries(saves).forEach(([code, s]) => { if (s && s.name) out['c:' + code] = { name: s.name, avatar: s.avatar || '', pts: s.global || 0, count: s.count || 0, shinies: s.shinies || 0 }; });
+    const savedNames = new Set(Object.values(saves).map(s => s && s.name && s.name.trim().toLowerCase()));
+    Object.values(history).forEach(h => (h.rows || []).forEach(r => {
+      if (r.code && saves[r.code]) return;
+      const nm = (r.name || '').trim().toLowerCase();
+      if (!r.code && savedNames.has(nm)) return;
+      const key = r.code ? 'c:' + r.code : 'n:' + nm;
+      const cur = out[key] || (out[key] = { name: r.name, avatar: r.avatar || '', pts: 0, count: 0, shinies: 0 });
+      cur.pts += r.pts || 0; cur.count = Math.max(cur.count, r.count || 0); cur.shinies = Math.max(cur.shinies, r.shinies || 0);
+    }));
+    return Object.values(out).sort((a, b) => b.pts - a.pts);
   }
   function renderGlobal() {
     const rows = globalRows();
@@ -218,7 +240,10 @@
       : 'Todavía no hay partidas guardadas.';
     if (tablaShown === 'global') syncChannel.postMessage({ tipo: 'tabla', title: 'Tabla global', rows: rows.slice(0, 10) });
   }
-  (async () => { if (await Online.ready) Online.ref('saves').on('value', s => { saves = s.val() || {}; renderGlobal(); }); })();
+  (async () => { if (await Online.ready) {
+    Online.ref('saves').on('value', s => { saves = s.val() || {}; renderGlobal(); });
+    Online.ref('history').on('value', s => { history = s.val() || {}; renderGlobal(); });
+  } })();
   $('globalShowBtn').onclick = () => { tablaShown = 'global'; renderGlobal(); };
   syncChannel.addEventListener('message', e => {
     if (e.data && e.data.tipo === 'conectada') { relayRaid(); if (tablaShown === 'global') renderGlobal(); else if (tablaShown) renderTabla(); }

@@ -290,15 +290,28 @@
 
   // ---------- Events: each event has its own score; the global score adds every event ----------
   let currentEventId = null;
+  // Points of everything caught before a moment (event ids carry their start time), so the event score
+  // only counts what was caught during the event, however late this phone hears about it.
+  function pointsBefore(ts) {
+    const real = state, old = x => x && (x.t || 0) < ts;
+    const caught = {}; Object.entries(real.caught).forEach(([k, v]) => { if (old(v)) caught[k] = v; });
+    const raidMons = {}; Object.entries(real.raidMons || {}).forEach(([k, v]) => { if (old(v)) raidMons[k] = v; });
+    try {
+      state = Object.assign({}, real, { caught, raidMons, ditto: old(real.ditto) ? real.ditto : null, snorlax: old(real.snorlax) ? real.snorlax : null,
+        missingno: real.missingno && (real.missingno.t === undefined || real.missingno.t < ts) ? real.missingno : null });
+      return computeScore().pts;
+    } finally { state = real; }
+  }
   function watchEvent() {
     Online.ref('config/eventId').on('value', s => {
       const id = s.val() || 'inicial';
       currentEventId = id;
-      if (!state.ev) { state.ev = { id, base: 0 }; saveState(); }
+      const start = id === 'inicial' ? 0 : (parseInt(id.slice(2), 36) || 0);
+      if (!state.ev) { state.ev = { id, base: start ? pointsBefore(start) : 0 }; saveState(); }
       else if (state.ev.id !== id) {
         state.bonusArchive = (state.bonusArchive || 0) + (state.lastEventBonus || 0) + (state.eventCarry || 0);
         state.lastEventBonus = 0; state.eventCarry = 0;
-        state.ev = { id, base: computeScore().pts };
+        state.ev = { id, base: start ? pointsBefore(start) : computeScore().pts };
         saveState();
         if (state.name) toast('¡Empezó un evento nuevo! Tu Pokédex sigue igual y los puntos del evento arrancan de cero.');
       }
