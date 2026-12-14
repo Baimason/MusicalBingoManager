@@ -118,7 +118,7 @@
       '<tr style="text-align:left;"><th>#</th><th>Nombre</th><th>Pokémon</th><th>Shiny</th><th>Extras</th><th>Puntos</th></tr>' +
       rows.map((r, i) => '<tr style="border-top:1px solid #eee;"><td>' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td>' + r.count + '</td><td>' + r.shinies + '</td><td>' + r.extra + '</td><td><b>' + r.pts + '</b></td></tr>').join('') +
       '</table>' : 'Todavía no hay jugadores conectados.';
-    if (tablaShown) syncChannel.postMessage({ tipo: 'tabla', rows: rows.slice(0, 10) });
+    if (tablaShown === true) syncChannel.postMessage({ tipo: 'tabla', title: 'Tabla del evento', rows: rows.slice(0, 10) });
   }
 
   // ---------- Wiring ----------
@@ -161,12 +161,67 @@
   $('tablaHideBtn').onclick = () => { tablaShown = false; syncChannel.postMessage({ tipo: 'tablaFin' }); };
   $('onlineResetBtn').onclick = async () => {
     if (!Online.available) return;
-    if (!confirm('Esto borra TODO lo online: jugadores, tabla, raids, duelos y Pokébolas perdidas. Las Pokédex de los teléfonos no se borran. ¿Seguir?')) return;
+    if (!confirm('Esto borra TODO lo online, también las partidas guardadas y la tabla global. Descargá antes el respaldo de jugadores. Las Pokédex de los teléfonos no se borran. ¿Seguir?')) return;
     if (!confirm('¿Seguro? No se puede deshacer.')) return;
     await Online.ref().remove();
   };
+
+  // ---------- Events and saved games ----------
+  $('newEventBtn').onclick = async () => {
+    if (!Online.available) return;
+    if (!confirm('Empieza un evento nuevo: se borran la tabla del evento, los raids, los duelos y las Pokébolas perdidas. Las Pokédex y las partidas guardadas se mantienen. ¿Seguir?')) return;
+    await Promise.all(['players', 'bonus', 'raid', 'duels', 'rockets'].map(k => Online.ref(k).remove()));
+    await Online.ref('config/eventId').set('ev' + Date.now().toString(36));
+    $('savesStatus').textContent = 'Evento nuevo listo. La tabla del evento arranca de cero.';
+  };
+  $('savesDownloadBtn').onclick = async () => {
+    if (!Online.available) { $('savesStatus').textContent = 'Sin conexión con Firebase.'; return; }
+    const saves = (await Online.ref('saves').get()).val() || {};
+    const eventId = (await Online.ref('config/eventId').get()).val() || 'inicial';
+    const blob = new Blob([JSON.stringify({ app: 'bingo-pokemon-saves', saved: new Date().toISOString(), eventId, saves })], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'partidas_bingo_pokemon_' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    $('savesStatus').textContent = 'Respaldo descargado: ' + Object.keys(saves).length + ' partidas.';
+  };
+  $('savesLoadBtn').onclick = () => $('savesFileInput').click();
+  $('savesFileInput').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    if (!Online.available) { $('savesStatus').textContent = 'Sin conexión con Firebase.'; return; }
+    try {
+      const j = JSON.parse(await f.text());
+      if (j.app !== 'bingo-pokemon-saves' || !j.saves) throw new Error('no es un respaldo de partidas');
+      const current = (await Online.ref('saves').get()).val() || {};
+      let added = 0, kept = 0;
+      for (const [code, sv] of Object.entries(j.saves)) {
+        // Never overwrite a save that is newer than the one in the file.
+        if (current[code] && (current[code].t || 0) >= (sv.t || 0)) { kept++; continue; }
+        await Online.ref('saves/' + code).set(sv); added++;
+      }
+      $('savesStatus').textContent = 'Respaldo cargado: ' + added + ' partidas restauradas' + (kept ? ', ' + kept + ' ya estaban al día' : '') + '.';
+    } catch (err) { $('savesStatus').textContent = 'No se pudo cargar: ' + err.message; }
+  };
+
+  // Global table from saved games.
+  let saves = {};
+  function globalRows() {
+    return Object.values(saves).filter(s => s && s.name).map(s => ({ name: s.name, avatar: s.avatar || '', pts: s.global || 0, count: s.count || 0, shinies: s.shinies || 0 }))
+      .sort((a, b) => b.pts - a.pts);
+  }
+  function renderGlobal() {
+    const rows = globalRows();
+    $('globalList').innerHTML = rows.length ? '<table style="width:100%; font-size:14px; border-collapse:collapse;"><tr style="text-align:left;"><th>#</th><th>Nombre</th><th>Pokémon</th><th>Shiny</th><th>Puntos</th></tr>' +
+      rows.map((r, i) => '<tr style="border-top:1px solid #eee;"><td>' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td>' + r.count + '</td><td>' + r.shinies + '</td><td><b>' + r.pts + '</b></td></tr>').join('') + '</table>'
+      : 'Todavía no hay partidas guardadas.';
+    if (tablaShown === 'global') syncChannel.postMessage({ tipo: 'tabla', title: 'Tabla global', rows: rows.slice(0, 10) });
+  }
+  (async () => { if (await Online.ready) Online.ref('saves').on('value', s => { saves = s.val() || {}; renderGlobal(); }); })();
+  $('globalShowBtn').onclick = () => { tablaShown = 'global'; renderGlobal(); };
   syncChannel.addEventListener('message', e => {
-    if (e.data && e.data.tipo === 'conectada') { relayRaid(); if (tablaShown) renderTabla(); }
+    if (e.data && e.data.tipo === 'conectada') { relayRaid(); if (tablaShown === 'global') renderGlobal(); else if (tablaShown) renderTabla(); }
   });
 
   start();

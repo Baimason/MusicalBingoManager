@@ -163,7 +163,7 @@
   }
   .topbar h1, .pk-title { color: var(--gold); -webkit-text-stroke: 2px var(--poke-blue); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--poke-blue); letter-spacing: 1px; font-weight: 900; }
   .topbar h1 { font-size: 30px; }
-  #backupStatus:empty { display: none; }
+  #backupStatus:empty, #savesStatus:empty { display: none; }
 </style>
 </head>
 <body>
@@ -382,6 +382,10 @@
       <div id="tablaList" style="margin:10px 0;"></div>
       <button id="tablaShowBtn">Mostrar la tabla en la pantalla</button>
       <button id="tablaHideBtn" style="background:#eee;">Quitar la tabla de la pantalla</button>
+      <span class="field-label" style="margin-top:18px;">Tabla global (todos los eventos)</span>
+      <div class="note">Puntos acumulados de cada entrenador en todos los eventos, según las partidas guardadas.</div>
+      <div id="globalList" style="margin:10px 0;"></div>
+      <button id="globalShowBtn">Mostrar la tabla global en la pantalla</button>
     </div>
 
     <div class="poke-tab hidden" id="tab-ref">
@@ -409,7 +413,14 @@
       <input type="text" id="dexUrlInput">
       <div class="note">Tiene que ser la dirección de GitHub Pages donde esté publicado este branch. Si cambiás esta URL, hay que volver a imprimir cartones y sueltos.</div>
       <button id="pokeSaveBtn" style="margin-top:10px;">Guardar ajustes</button>
-      <button id="onlineResetBtn" style="margin-top:16px; background:#eee;">Borrar todo lo online (empezar evento nuevo)</button>
+      <span class="field-label" style="margin-top:18px;">Eventos y partidas de los jugadores</span>
+      <div class="note">Cada Pokédex guarda una copia de su partida con un código de entrenador. "Empezar evento nuevo" reinicia la tabla, los raids y los duelos, y las Pokédex siguen con todo lo que tenían. Antes de borrar algo, descargá el respaldo.</div>
+      <button id="savesDownloadBtn" type="button">Descargar respaldo de jugadores</button>
+      <button id="savesLoadBtn" type="button">Cargar respaldo de jugadores</button>
+      <input type="file" id="savesFileInput" accept=".json,application/json" style="display:none">
+      <div class="note" id="savesStatus"></div>
+      <button id="newEventBtn" type="button">Empezar evento nuevo</button>
+      <button id="onlineResetBtn" style="margin-top:16px; background:#eee;">Borrar todo lo online, incluidas las partidas guardadas</button>
     </div>
 
     <button id="pokeScreenBackBtn" style="background:#eee;">Volver la pantalla al bingo</button>
@@ -1533,6 +1544,6 @@ document.getElementById('generateCardsBtn').onclick = async () => {
 };
 </script>
 <script src="pokemon-control.js?v=1796437860"></script>
-<script src="control-online.js?v=1796600130"></script>
+<script src="control-online.js?v=1797216603"></script>
 </body>
 </html>

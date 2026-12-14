@@ -158,6 +158,7 @@
   .tc-pts { text-align: center; background: #C62828; color: white; border-radius: 14px; padding: 6px 12px; min-width: 76px; }
   .tc-pts span { display: block; font-size: 38px; font-weight: 900; line-height: 1; }
   .tc-pts small { font-size: 12px; font-weight: bold; }
+  .tc-global { text-align: center; font-size: 13px; font-weight: bold; color: #2A75BB; margin-top: 2px; }
   .tc-sub { font-size: 15px; font-weight: bold; margin: 10px 0 4px; text-align: center; }
   .tc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .tc-box { background: white; border: 3px solid var(--outline); border-radius: 14px; padding: 8px; text-align: center; }
@@ -225,6 +226,7 @@
 
   <div style="height:20px"></div>
   <button class="muted-link" id="btnChangeName">Cambiar mi nombre y entrenador</button>
+  <button class="muted-link" id="btnRecover">Recuperar mi partida con mi código</button>
   <button class="muted-link" id="btnReset">Borrar todo el progreso de este teléfono</button>
 </main>
 
@@ -236,6 +238,7 @@
     <p style="margin:4px 0 6px">Elegí tu entrenador:</p>
     <div class="avatar-grid" id="avatarGrid"></div>
     <button class="btn-full" id="btnNameOk">Empezar</button>
+    <button class="muted-link" id="btnRecoverFromName" style="margin-top:8px">¿Ya jugaste en otro evento? Recuperá tu partida</button>
   </div>
 </div>
 
@@ -270,8 +273,9 @@
 <div id="hostView" class="hidden">
   <div class="tc">
     <div class="tc-head"><img class="tc-avatar" id="tcAvatar" alt=""><div style="flex:1"><div class="tc-label" id="tcRegion">Ficha de entrenador</div><div class="tc-name" id="hvName"></div></div>
-      <div class="tc-pts"><span id="hvPts"></span><small>puntos</small></div></div>
+      <div class="tc-pts"><span id="hvPts"></span><small>este evento</small></div></div>
     <div class="tc-sub" id="hvSub"></div>
+    <div class="tc-global" id="hvGlobal"></div>
     <div class="tc-grid" id="tcGrid"></div>
     <div class="tc-extra" id="hvExtra"></div>
     <div class="tc-time" id="hvTime"></div>
@@ -280,7 +284,7 @@
 </div>
 
 <div class="toast hidden" id="toast"></div>
-<script src="dex-online.js?v=1796600130" defer></script>
+<script src="dex-online.js?v=1797216603" defer></script>
 
 <script>
 // ?slot=x keeps a separate Pokédex in the same browser (testing several players in one browser).
@@ -294,6 +298,7 @@ function loadState() {
       return { name: s.name || '', caught: s.caught || {}, ditto: s.ditto || null, lastTry: s.lastTry || {}, pending: s.pending || null,
         scans: s.scans || {}, eggs: s.eggs || {}, missingno: s.missingno || null, boostUntil: s.boostUntil || 0, snorlax: s.snorlax || null,
         raidMons: s.raidMons || {}, seen: s.seen || {}, bag: s.bag || {}, stonesSeen: s.stonesSeen || {}, eeveeReady: s.eeveeReady, avatar: s.avatar || '', team: s.team || [], usedLens: s.usedLens || 0,
+        code: s.code || '', deviceId: s.deviceId || '', synced: !!s.synced, ev: s.ev || null, bonusArchive: s.bonusArchive || 0, lastEventBonus: s.lastEventBonus || 0, eventCarry: s.eventCarry || 0,
         stats: Object.assign(emptyStats(), s.stats || {}) };
     }
   } catch (e) {}
@@ -306,8 +311,17 @@ function emptyState(name) {
 function emptyStats() { return { caps: {}, duelW: 0, duelL: 0, duelD: 0, monWins: {}, raids: 0, lastHits: 0, raidDmg: 0 }; }
 function countCap(code) { state.stats.caps[code] = (state.stats.caps[code] || 0) + 1; }
 let state = loadState();
+// Trainer code (to recover the save on another phone) and this device's id (who currently owns that code).
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newTrainerCode() { let c = ''; for (let i = 0; i < 6; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; return c; }
+if (!state.code) state.code = newTrainerCode();
+if (!state.deviceId) state.deviceId = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+// Points: the event score only counts what happened in this event; the global score adds up every event.
+function eventPoints(sc) { return sc.pts - ((state.ev && state.ev.base) || 0) + onlineBonus + (state.eventCarry || 0); }
+function globalPoints(sc) { return sc.pts + (state.bonusArchive || 0) + onlineBonus + (state.eventCarry || 0); }
 let onlineBonus = 0; // points earned online (Team Rocket good deeds, duels, raid last hits), filled by dex-online.js
 function saveState() {
+  if (window.restoringSave) return; // a recovered save is being written; don't overwrite it
   try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
 }
 
@@ -375,7 +389,7 @@ function render() {
   document.getElementById('badgeName').textContent = state.name || 'Entrenador';
   document.getElementById('badgeAvatar').src = trainerSprite(state.avatar);
   const sc = computeScore();
-  document.getElementById('pointsBig').textContent = sc.pts + onlineBonus;
+  document.getElementById('pointsBig').textContent = eventPoints(sc);
   document.getElementById('countSmall').textContent = sc.count + ' de ' + POKEMON.length;
   document.getElementById('intro').classList.toggle('hidden', sc.count > 0 || !!state.ditto);
 
@@ -1036,6 +1050,7 @@ function showNamePrompt() {
   renderAvatarGrid();
   document.getElementById('nameInput').value = state.name || '';
   document.getElementById('btnNameOk').textContent = state.name ? 'Guardar' : 'Empezar';
+  document.getElementById('btnRecoverFromName').style.display = state.name ? 'none' : '';
   document.getElementById('nameOverlay').classList.remove('hidden');
   setTimeout(() => document.getElementById('nameInput').focus(), 100);
 }
@@ -1137,7 +1152,8 @@ function showHostView() {
   document.getElementById('tcRegion').textContent = region ? 'Entrenador de ' + region : 'Ficha de entrenador';
   document.getElementById('hvName').textContent = state.name || 'Entrenador';
   document.getElementById('tcAvatar').src = trainerSprite(state.avatar);
-  document.getElementById('hvPts').textContent = sc.pts + onlineBonus;
+  document.getElementById('hvPts').textContent = eventPoints(sc);
+  document.getElementById('hvGlobal').textContent = 'Puntos globales: ' + globalPoints(sc) + '  ·  Código de entrenador: ' + state.code;
   document.getElementById('hvSub').textContent = sc.count + ' de ' + POKEMON.length + ' Pokémon' + (sc.shinies ? '  ·  ' + sc.shinies + ' shiny' : '') + (sc.fullTypes ? '  ·  ' + sc.fullTypes + ' grupo' + (sc.fullTypes > 1 ? 's' : '') + ' completo' + (sc.fullTypes > 1 ? 's' : '') : '');
   const top = obj => { let best = null; Object.keys(obj || {}).forEach(k => { if (pokeByKey(k) && (!best || obj[k] > obj[best])) best = k; }); return best; };
   const monBox = (title, key, value, empty) => {
@@ -1183,6 +1199,8 @@ document.getElementById('btnHost').onclick = showHostView;
 document.getElementById('btnHostClose').onclick = () => document.getElementById('hostView').classList.add('hidden');
 document.getElementById('btnChangeName').onclick = showNamePrompt;
 document.getElementById('nameBadge').onclick = showNamePrompt;
+document.getElementById('btnRecover').onclick = () => window.openRecover ? window.openRecover() : toast('Necesitás internet para recuperar tu partida');
+document.getElementById('btnRecoverFromName').onclick = () => { document.getElementById('nameOverlay').classList.add('hidden'); window.openRecover ? window.openRecover() : toast('Necesitás internet para recuperar tu partida'); };
 document.getElementById('btnReset').onclick = () => {
   if (confirm('¿Borrar todos los Pokémon registrados en este teléfono?') && confirm('¿Seguro? No se puede deshacer.')) {
     const av = state.avatar;

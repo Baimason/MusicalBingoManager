@@ -447,10 +447,10 @@ function mostrarRaid(msg) {
   if (top) top.innerHTML = r.top.map((t, i) => '<span>' + (i + 1) + '. ' + escHtml(t.n) + ' ' + t.d + (r.status === 'won' && i < 3 ? ' (+' + [3, 2, 1][i] + ')' : '') + '</span>').join('');
 }
 
-function mostrarTabla(rows) {
+function mostrarTabla(rows, title) {
   const v = document.getElementById('tablaTV');
   document.getElementById('conectando').classList.add('hidden');
-  v.innerHTML = '<div class="rt-title">Tabla de entrenadores</div><table class="tb-table">' +
+  v.innerHTML = '<div class="rt-title">' + escHtml(title || 'Tabla de entrenadores') + '</div><table class="tb-table">' +
     rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td class="tb-name">' + (r.avatar ? '<img class="tb-av" src="' + trainerSprite(r.avatar) + '">' : '') + escHtml(r.name) + '</td><td>' + r.count + ' Pokémon' + (r.shinies ? ', ' + r.shinies + ' shiny' : '') + '</td><td class="pts">' + r.pts + '</td></tr>').join('') +
     '</table>';
   v.classList.remove('hidden');
@@ -484,7 +484,7 @@ syncChannel.onmessage = (e) => {
   if (msg.tipo === 'pokeCerrar') { cerrarPoke(); return; }
   if (msg.tipo === 'flauta') { mostrarFlauta(msg); return; }
   if (msg.tipo === 'raid') { mostrarRaid(msg); return; }
-  if (msg.tipo === 'tabla') { mostrarTabla(msg.rows); return; }
+  if (msg.tipo === 'tabla') { mostrarTabla(msg.rows, msg.title); return; }
   if (msg.tipo === 'tablaFin') { document.getElementById('tablaTV').classList.add('hidden'); return; }
   if (msg.tipo === 'flautaFin') { document.getElementById('flautaBox').classList.add('hidden'); return; }
   if (msg.tipo === 'estado') { estado = msg.estado; renderBingo(); }

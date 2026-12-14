@@ -68,6 +68,7 @@
   .team-row .tm.used { opacity: .25; filter: grayscale(1); }
   .team-row .ty { display: block; font-size: 9px; font-weight: bold; color: #13204A; border-radius: 6px; padding: 1px 0; }
   #teamView { z-index: 35; }
+  .owner-lost { position: sticky; top: 0; z-index: 15; background: #E3350D; color: white; font-weight: bold; text-align: center; padding: 8px; font-size: 13px; }
   .saved-note { background: #FFCB05; color: #13204A; font-weight: 900; border-radius: 12px; padding: 8px 12px; margin: 4px 0 8px; text-align: center; max-width: 460px; }
   .type-help { font-size: 12px; background: rgba(255,255,255,.1); border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; max-width: 460px; text-align: center; color: #E6ECFA; line-height: 1.4; }
   .vs-row .side.lost img { filter: grayscale(1) brightness(.7); }
@@ -216,10 +217,94 @@
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
       Online.ref('players/' + Online.uid).update({
-        name: state.name, avatar: state.avatar || 'red', pts: sc.pts, count: sc.count, shinies: sc.shinies, seen: firebase.database.ServerValue.TIMESTAMP
+        name: state.name, avatar: state.avatar || 'red', pts: sc.pts - ((state.ev && state.ev.base) || 0) + (state.eventCarry || 0), count: sc.count, shinies: sc.shinies,
+        code: state.code, seen: firebase.database.ServerValue.TIMESTAMP
       });
+      syncSave(sc);
     }, 800);
   };
+
+  // ---------- Saved games (trainer code) ----------
+  // saves/<code> keeps a copy of the whole Pokédex so it can be recovered on another phone or after the browser wiped it.
+  let saveOwnerLost = false, lastSaveJson = '', ownerWatch = null;
+  async function syncSave(sc) {
+    if (!Online.available || !state.name || saveOwnerLost) return;
+    const ref = Online.ref('saves/' + state.code);
+    if (!state.synced) {
+      // Claim the code. A brand new code that already belongs to someone else just gets replaced.
+      const res = await ref.child('owner').transaction(o => (!o || o === state.deviceId) ? state.deviceId : undefined);
+      if (!res.committed) { state.code = newTrainerCode(); saveState(); return syncSave(sc); }
+      state.synced = true; saveState();
+    }
+    watchOwner();
+    const data = JSON.stringify(state);
+    if (data === lastSaveJson) return;
+    lastSaveJson = data;
+    ref.update({ owner: state.deviceId, name: state.name, avatar: state.avatar || 'red', global: globalPoints(sc), count: sc.count, shinies: sc.shinies,
+      t: firebase.database.ServerValue.TIMESTAMP, data });
+  }
+  function watchOwner() {
+    if (ownerWatch === state.code) return;
+    ownerWatch = state.code;
+    Online.ref('saves/' + state.code + '/owner').on('value', s => {
+      const o = s.val();
+      if (o && o !== state.deviceId && state.synced && !saveOwnerLost) {
+        saveOwnerLost = true;
+        toast('Tu partida se recuperó en otro teléfono. Seguí jugando allá.');
+        const bar = document.createElement('div');
+        bar.className = 'owner-lost';
+        bar.textContent = 'Esta Pokédex ya no se guarda: tu partida se recuperó en otro teléfono.';
+        document.body.prepend(bar);
+      }
+    });
+  }
+
+  window.openRecover = () => {
+    const v = $('teamView');
+    v.innerHTML = '<button class="close" id="recClose">Cancelar</button><h2 class="pk-title">Recuperar mi partida</h2>' +
+      '<div class="sub">Escribí tu código de entrenador. Lo encontrás en "Mi ficha de entrenador" de tu Pokédex anterior, o pedíselo al anfitrión.</div>' +
+      '<input id="recCode" class="code-input" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABC123" style="text-transform:uppercase">' +
+      '<button class="big" id="recOk">Recuperar</button><div class="sub" id="recMsg"></div>';
+    v.classList.remove('hidden');
+    $('recClose').onclick = () => { v.classList.add('hidden'); if (!state.name) showNamePrompt(); };
+    $('recOk').onclick = async () => {
+      const code = $('recCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (code.length !== 6) { $('recMsg').textContent = 'El código tiene 6 letras y números.'; return; }
+      if (!Online.available) { $('recMsg').textContent = 'Necesitás internet para recuperar tu partida.'; return; }
+      $('recMsg').textContent = 'Buscando...';
+      const snap = await Online.ref('saves/' + code).get();
+      const sv = snap.val();
+      if (!sv || !sv.data) { $('recMsg').textContent = 'No encontré ninguna partida con ese código. Revisalo o preguntale al anfitrión.'; return; }
+      const mine = Object.keys(state.caught).length;
+      if (code !== state.code && mine && !confirm('Esto reemplaza la Pokédex de este teléfono (' + mine + ' Pokémon) por la partida de ' + sv.name + '. ¿Seguir?')) return;
+      let data; try { data = JSON.parse(sv.data); } catch (e) { $('recMsg').textContent = 'Esa partida está dañada.'; return; }
+      data.code = code; data.deviceId = state.deviceId; data.synced = true;
+      // Points earned online in the current event stay with the old phone's account, so carry them over.
+      if (data.ev && data.ev.id === currentEventId) { data.eventCarry = (data.eventCarry || 0) + (data.lastEventBonus || 0); data.lastEventBonus = 0; }
+      await Online.ref('saves/' + code + '/owner').set(state.deviceId);
+      window.restoringSave = true;
+      localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      location.reload();
+    };
+  };
+
+  // ---------- Events: each event has its own score; the global score adds every event ----------
+  let currentEventId = null;
+  function watchEvent() {
+    Online.ref('config/eventId').on('value', s => {
+      const id = s.val() || 'inicial';
+      currentEventId = id;
+      if (!state.ev) { state.ev = { id, base: 0 }; saveState(); }
+      else if (state.ev.id !== id) {
+        state.bonusArchive = (state.bonusArchive || 0) + (state.lastEventBonus || 0) + (state.eventCarry || 0);
+        state.lastEventBonus = 0; state.eventCarry = 0;
+        state.ev = { id, base: computeScore().pts };
+        saveState();
+        if (state.name) toast('¡Empezó un evento nuevo! Tu Pokédex sigue igual y los puntos del evento arrancan de cero.');
+      }
+      render();
+    });
+  }
 
   let players = {};
 
@@ -235,6 +320,7 @@
     $('onlineStatus').textContent = 'conectado';
     $('btnDuel').disabled = false; $('btnJoin').disabled = false;
     firebase.database().ref('.info/connected').on('value', s => { $('onlineStatus').textContent = s.val() ? 'conectado' : 'sin conexión'; });
+    watchEvent();
     Online.ref('players').on('value', s => { players = s.val() || {}; });
     Online.ref('config/region').on('value', s => {
       const r = (s.val() || '').trim();
@@ -245,6 +331,7 @@
       const b = s.val() || {};
       window.onlineBonusDetail = b;
       onlineBonus = Object.values(b).reduce((a, v) => a + (v || 0), 0);
+      if (currentEventId && state.ev && state.ev.id === currentEventId && state.lastEventBonus !== onlineBonus) { state.lastEventBonus = onlineBonus; saveState(); }
       render();
     });
     setInterval(() => render(), 60000);
