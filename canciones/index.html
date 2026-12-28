@@ -71,8 +71,9 @@
     <select id="ytMode"><option value="ads">Sin Premium, con anuncios</option><option value="premium">Tengo YouTube Premium</option></select>
     <p id="adsNote">YouTube puede poner anuncios antes de cada canción. Cuando salga uno, levantá el teléfono y tocá Saltar.</p>
     <div id="premiumNote" hidden>
-      <a class="btn" id="login" target="_blank" rel="noopener" href="https://accounts.google.com/ServiceLogin?service=youtube&amp;continue=https%3A%2F%2Fwww.youtube.com%2F">Iniciar sesión en YouTube</a>
-      <p style="margin-top:12px">Entrá con la cuenta que paga Premium, en este mismo navegador, y volvé aquí. En iPhone puede hacer falta apagar "Evitar rastreo entre sitios" en los ajustes de Safari.</p>
+      <a class="btn" id="login" target="_blank" rel="noopener" href="https://accounts.google.com/ServiceLogin?service=youtube&amp;uilel=3&amp;passive=true&amp;hl=es-419&amp;continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26hl%3Des-419%26noapp%3D1%26next%3Dhttps%253A%252F%252Fwww.youtube.com%252F%253Fnoapp%253D1">Iniciar sesión en YouTube</a>
+      <p style="margin-top:12px">Entrá con la cuenta que paga Premium. Cuando veas el logo de Premium en la página de YouTube, cerrá esa ventana y volvé aquí.</p>
+      <p id="iosNote" style="margin-top:12px" hidden>En iPhone la sesión de la app de YouTube no cuenta, tiene que ser la de Safari. Si se abre la app, volvé a Safari y escribí youtube.com en la barra de direcciones. Si después siguen saliendo anuncios, apagá "Evitar rastreo entre sitios" en Ajustes, Apps, Safari.</p>
     </div>
     <button id="openFiles">Usar mis archivos de audio</button>
   </div>
@@ -256,6 +257,8 @@ function takePending() {
 // ---------- YouTube account ----------
 function paintMode() { const p = $('ytMode').value === 'premium'; $('premiumNote').hidden = !p; $('adsNote').hidden = p; }
 $('ytMode').onchange = () => { store.set('canciones_modo', $('ytMode').value); paintMode(); };
+// noapp=1 in the link is YouTube's own switch that stops iPhone from jumping to the YouTube app.
+$('iosNote').hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 let loginOpened = false;
 $('login').onclick = () => { loginOpened = true; };
 
