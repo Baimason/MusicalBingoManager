@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>¿De qué año es?</title>
+<meta name="theme-color" content="#FFC21A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="¿De qué año?">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --sun:#FFC21A; --ink:#1B1740; --rose:#E32B60; --paper:#FFF6DC; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { height:100%; overscroll-behavior:none; }
+  body { background:var(--sun); color:var(--ink); font:500 18px/1.4 Archivo, system-ui, sans-serif; overflow-x:hidden; }
+  h1, h2, .big { font-family:'Archivo Black', system-ui, sans-serif; font-weight:400; line-height:1.02; letter-spacing:-.02em; text-wrap:balance; }
+  h1 { font-size:clamp(46px, 15vw, 76px); }
+  h2 { font-size:clamp(34px, 10.5vw, 52px); }
+  .screen { display:none; min-height:100dvh; padding:max(28px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); flex-direction:column; gap:16px; max-width:560px; margin:0 auto; }
+  .screen.on { display:flex; }
+  .grow { flex:1; }
+  button, .btn { font:700 20px/1.2 Archivo, system-ui, sans-serif; color:var(--ink); background:transparent; border:3px solid var(--ink); border-radius:16px; min-height:60px; padding:14px 20px; width:100%; cursor:pointer; touch-action:manipulation; }
+  button.main { background:var(--ink); color:var(--sun); min-height:76px; font-size:24px; }
+  button.link { border:0; min-height:48px; padding:8px; font-size:17px; text-decoration:underline; text-underline-offset:4px; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:4px solid var(--rose); outline-offset:3px; }
+  label { display:flex; align-items:center; justify-content:space-between; gap:12px; font-weight:700; }
+  select, input { font:700 18px Archivo, system-ui, sans-serif; color:var(--ink); background:var(--paper); border:3px solid var(--ink); border-radius:12px; min-height:52px; padding:8px 12px; }
+  .row { display:flex; gap:10px; } .row input { flex:1; min-width:0; font-size:24px; } .row button { width:auto; }
+  .msg { min-height:1.4em; font-weight:700; }
+
+  /* The player keeps one single instance alive: iPhone only allows sound after a tap inside it. */
+  #playerBox { position:fixed; left:0; right:0; top:50%; transform:translateY(-50%); height:56.25vw; max-height:70vh; background:#000; z-index:5; }
+  #playerBox iframe { width:100%; height:100%; display:block; border:0; }
+  #playerBox.away { left:-300vw; right:auto; width:100vw; }
+  #playerBox.warm { top:auto; bottom:110px; transform:none; }
+
+  #scan { padding:0; max-width:none; background:#000; color:#fff; position:relative; }
+  #scan video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  #scan .frame { position:absolute; left:50%; top:44%; width:min(68vw, 320px); aspect-ratio:1; transform:translate(-50%,-50%); border:6px solid var(--sun); border-radius:28px; box-shadow:0 0 0 200vmax rgba(27,23,64,.62); }
+  #scan .top, #scan .bottom { position:absolute; left:24px; right:24px; z-index:2; text-align:center; }
+  #scan .top { top:max(28px, env(safe-area-inset-top)); } #scan .bottom { bottom:max(24px, env(safe-area-inset-bottom)); }
+  #scan button { color:#fff; border-color:#fff; }
+
+  .phone { width:112px; height:190px; margin:8px auto; border:8px solid var(--ink); border-radius:22px; background:var(--rose); animation:flip 2.4s ease-in-out infinite; }
+  @keyframes flip { 0%,25% { transform:perspective(500px) rotateX(0); background:var(--rose); } 60%,100% { transform:perspective(500px) rotateX(180deg); background:var(--ink); } }
+  @media (prefers-reduced-motion:reduce) { .phone { animation:none; background:var(--ink); } }
+
+  #playing { background:var(--ink); color:var(--sun); max-width:none; justify-content:space-between; }
+  #playing button { color:var(--sun); border-color:var(--sun); position:relative; z-index:6; }
+  #answer { max-width:none; color:#fff; }
+  #answer .year { font-size:clamp(90px, 31vw, 200px); letter-spacing:-.05em; }
+  #answer p { font-size:24px; } #answer button { color:#fff; border-color:#fff; } #answer button.main { background:#fff; color:var(--ink); }
+</style>
+</head>
+<body>
+<div id="playerBox" class="away"><div id="player"></div></div>
+
+<section class="screen" id="home">
+  <h1>¿De qué año es?</h1>
+  <p id="homeInfo">Cargando canciones...</p>
+  <div class="grow"></div>
+  <label>Tiempo por canción
+    <select id="limit"><option value="30">30 segundos</option><option value="60" selected>1 minuto</option><option value="0">Completa</option></select>
+  </label>
+  <button class="main" id="start" disabled>Empezar</button>
+  <p class="msg" id="homeMsg" role="status"></p>
+</section>
+
+<section class="screen" id="warm">
+  <h2>Probemos el sonido</h2>
+  <p>Subí el volumen y tocá play en el video de abajo. Solo se hace una vez por partida.</p>
+  <div class="grow"></div>
+  <button class="link" id="warmSkip">Ya sonó, seguir</button>
+</section>
+
+<section class="screen" id="ready">
+  <h2>Lista para escanear</h2>
+  <p>Mostrale a la cámara el lado del QR. No voltees la carta todavía.</p>
+  <div class="grow"></div>
+  <p class="msg" id="readyMsg" role="status"></p>
+  <button class="main" id="openScan">Escanear carta</button>
+  <form class="row" id="codeForm"><input id="codeInput" inputmode="numeric" maxlength="4" placeholder="Código, ej. 017" aria-label="Código de la carta"><button>Usar</button></form>
+</section>
+
+<section class="screen" id="scan">
+  <video id="cam" playsinline muted></video><div class="frame"></div>
+  <p class="top msg" id="scanMsg" role="status"></p>
+  <div class="bottom"><button id="closeScan">Cancelar</button></div>
+</section>
+
+<section class="screen" id="turn">
+  <h2>Poné el teléfono boca abajo</h2>
+  <p id="turnText"></p>
+  <div class="grow"></div><div class="phone" aria-hidden="true"></div><div class="grow"></div>
+  <p class="big" id="count" style="font-size:72px;text-align:center" aria-live="assertive"></p>
+  <button id="playNow">Sonar en 3 segundos</button>
+  <button class="link" id="turnCancel">Cancelar</button>
+</section>
+
+<section class="screen" id="playing">
+  <h2>Sonando</h2>
+  <button id="pauseBtn">Pausar</button>
+</section>
+
+<section class="screen" id="paused">
+  <h2 id="pausedTitle">En pausa</h2>
+  <p id="pausedText"></p>
+  <div class="grow"></div>
+  <button class="main" id="next">Siguiente carta</button>
+  <button id="resume">Seguir escuchando</button>
+  <button id="restart">Repetir la muestra</button>
+  <button id="reveal">Ver respuesta</button>
+</section>
+
+<section class="screen" id="answer">
+  <p id="ansCode"></p><div class="grow"></div>
+  <div class="big year" id="ansYear"></div>
+  <h2 id="ansTitle"></h2><p id="ansArtist"></p>
+  <div class="grow"></div>
+  <button class="main" id="next2">Siguiente carta</button>
+</section>
+
+<script src="common.js"></script>
+<script src="lib/jsQR.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const WARMUP_VIDEO = 'M7lc1UVf-VE'; // Neutral clip from YouTube, not a song of the deck.
+let songs = new Map(), player = null, playerReady = false;
+let screenName = '', song = null, limitTimer = null, blockTimer = null, countTimer = null;
+let elapsed = 0, startedAt = 0;      // Seconds of music already heard for this card.
+let hasSensor = false, faceDown = false, downSince = 0, armed = false; // armed: next face-down starts the music.
+let resumeMode = 'load';             // 'load' = from the song's start second, 'resume' = continue where it was.
+let stream = null, scanTimer = null, scanToken = 0, wakeLock = null;
+
+function show(name) {
+  screenName = name;
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === name));
+  // The player is only out of view while it is NOT playing.
+  $('playerBox').className = name === 'warm' ? 'warm' : name === 'playing' ? '' : 'away';
+  scrollTo(0, 0);
+}
+
+// ---------- Start ----------
+async function boot() {
+  show('home');
+  try {
+    songs = await loadSongs();
+    const n = [...songs.values()].filter(s => s.video).length;
+    $('homeInfo').textContent = n + (n === 1 ? ' canción lista para sonar.' : ' canciones listas para sonar.');
+  } catch (e) { $('homeInfo').textContent = ''; $('homeMsg').textContent = 'No se pudo cargar canciones.csv. Revisá la conexión y recargá.'; return; }
+  try {
+    await loadYouTubeApi();
+    player = new YT.Player('player', {
+      videoId: WARMUP_VIDEO, width: '100%', height: '100%',
+      playerVars: { playsinline: 1, rel: 0, controls: 1 },
+      events: { onReady: () => { playerReady = true; $('start').disabled = false; }, onStateChange: onPlayerState, onError: onPlayerError }
+    });
+  } catch (e) { $('homeMsg').textContent = 'No se pudo cargar YouTube. Revisá la conexión y recargá.'; }
+}
+$('start').onclick = () => {
+  askSensor(); keepAwake();
+  show('warm');
+};
+$('warmSkip').onclick = finishWarm;
+function finishWarm() { if (screenName !== 'warm') return; player.pauseVideo(); show('ready'); }
+
+async function keepAwake() { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { if (playerReady && screenName !== 'home') keepAwake(); }
+  else { if (screenName === 'playing') pause('manual'); if (screenName === 'scan') { closeCamera(); show('ready'); } }
+});
+
+// ---------- Face-down sensor ----------
+function askSensor() {
+  const D = window.DeviceOrientationEvent;
+  if (!D) return;
+  // Always listen: without permission the browser simply sends no events and the buttons still work.
+  addEventListener('deviceorientation', onTilt);
+  if (typeof D.requestPermission === 'function') D.requestPermission().catch(() => {});
+}
+function onTilt(e) {
+  if (e.beta === null || e.gamma === null) return;
+  hasSensor = true;
+  const rad = Math.PI / 180;
+  const up = Math.cos(e.beta * rad) * Math.cos(e.gamma * rad); // 1 = face up on the table, -1 = face down.
+  const now = Date.now();
+  if (up < -0.85) {
+    if (!faceDown) { faceDown = true; downSince = now; }
+    if (armed && now - downSince > 350 && (screenName === 'turn' || screenName === 'paused')) startMusic();
+  } else if (up > -0.7) {
+    faceDown = false;
+    if (screenName === 'playing') pause('flip');          // Pauses before the screen can be seen.
+    else if (screenName === 'paused' && song) armed = true;
+  }
+}
+
+// ---------- Camera ----------
+$('openScan').onclick = openCamera;
+$('closeScan').onclick = () => { closeCamera(); show('ready'); };
+function closeCamera() {
+  scanToken++; clearInterval(scanTimer);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; $('cam').srcObject = null;
+}
+async function openCamera() {
+  closeCamera(); const token = scanToken;
+  $('readyMsg').textContent = ''; $('scanMsg').textContent = 'Abriendo la cámara...'; show('scan');
+  try {
+    if (!navigator.mediaDevices) throw new Error('nocam');
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    if (token !== scanToken) { s.getTracks().forEach(t => t.stop()); return; }
+    stream = s; $('cam').srcObject = s; await $('cam').play().catch(() => {});
+    $('scanMsg').textContent = 'Apuntá al QR de la carta';
+  } catch (e) {
+    if (token !== scanToken) return;
+    closeCamera(); show('ready');
+    $('readyMsg').textContent = e.name === 'NotAllowedError' ? 'Falta el permiso de la cámara. Activalo en el navegador o escribí el código de la carta.' : 'No se pudo abrir la cámara. Escribí el código de la carta.';
+    return;
+  }
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  cv.width = cv.height = 480;
+  scanTimer = setInterval(() => {
+    const v = $('cam'); if (!v.videoWidth) return;
+    const side = Math.min(v.videoWidth, v.videoHeight) * .9;
+    cx.drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, 480, 480);
+    const r = jsQR(cx.getImageData(0, 0, 480, 480).data, 480, 480, { inversionAttempts: 'dontInvert' });
+    if (!r || !r.data) return;
+    const code = codeFromQr(r.data);
+    if (!code) { $('scanMsg').textContent = 'Ese QR no es de este juego'; return; }
+    closeCamera(); if (navigator.vibrate) navigator.vibrate(60);
+    useCode(code);
+  }, 160);
+}
+$('codeForm').onsubmit = e => {
+  e.preventDefault();
+  const code = normalizeCode($('codeInput').value); $('codeInput').value = ''; $('codeInput').blur();
+  if (code) useCode(code); else $('readyMsg').textContent = 'Escribí el número que está en la carta.';
+};
+
+function useCode(code) {
+  const s = songs.get(code);
+  if (!s || !s.video) {
+    show('ready');
+    $('readyMsg').textContent = s ? 'La carta ' + code + ' todavía no tiene link de YouTube.' : 'La carta ' + code + ' no está en la base.';
+    return;
+  }
+  $('readyMsg').textContent = '';
+  song = s; elapsed = 0; prepare('load');
+}
+
+// ---------- Music ----------
+function prepare(mode) {
+  resumeMode = mode; armed = true; faceDown = false;
+  $('count').textContent = '';
+  $('playNow').hidden = false;
+  $('turnText').textContent = hasSensor ? 'La música empieza sola. Para pausar, volvelo a voltear.' : 'Tocá el botón y volteá el teléfono antes de que empiece.';
+  show('turn');
+}
+$('turnCancel').onclick = () => { stopCount(); armed = false; song = null; show('ready'); };
+function stopCount() { clearInterval(countTimer); countTimer = null; $('count').textContent = ''; }
+$('playNow').onclick = () => {
+  let n = 3; $('playNow').hidden = true; $('count').textContent = n; stopSensorStart();
+  countTimer = setInterval(() => { n--; if (n > 0) { $('count').textContent = n; return; } startMusic(); }, 1000);
+};
+function stopSensorStart() { armed = false; }
+
+function startMusic() {
+  stopCount(); armed = false; show('playing');
+  if (resumeMode === 'resume') player.playVideo();
+  else { elapsed = 0; player.loadVideoById({ videoId: song.video.id, startSeconds: song.video.start }); }
+  startedAt = 0;
+  clearTimeout(blockTimer);
+  blockTimer = setTimeout(() => { if (screenName === 'playing' && !startedAt) problem('No empezó a sonar', 'Puede ser la conexión o que el teléfono bloqueó el sonido. Probá otra vez con "Repetir la muestra".'); }, 12000);
+}
+function onPlayerState(e) {
+  if (screenName === 'warm') { if (e.data === 1) setTimeout(finishWarm, 1800); return; }
+  if (e.data === 1) {
+    if (screenName !== 'playing') { player.pauseVideo(); return; } // Late start after a pause: keep it silent.
+    clearTimeout(blockTimer);
+    if (!startedAt) {
+      startedAt = Date.now();
+      const limit = +$('limit').value;
+      clearTimeout(limitTimer);
+      if (limit) limitTimer = setTimeout(() => pause('time'), Math.max(1, limit - elapsed) * 1000);
+    }
+  } else if (e.data === 3 && startedAt) { // Buffering does not count as listening time.
+    elapsed += (Date.now() - startedAt) / 1000; startedAt = 0; clearTimeout(limitTimer);
+  } else if (e.data === 0 && screenName === 'playing') pause('time');
+}
+function onPlayerError(e) {
+  if (!song || screenName === 'home' || screenName === 'warm') return;
+  problem('Esta canción no sonó', 'YouTube no la permite o el video ya no existe. Cambiá el link de la carta ' + song.code + ' en la base.');
+}
+function stopTimers() {
+  clearTimeout(limitTimer); clearTimeout(blockTimer);
+  if (startedAt) elapsed += (Date.now() - startedAt) / 1000;
+  startedAt = 0;
+}
+function pause(why) {
+  stopTimers(); player.pauseVideo();
+  const done = why === 'time';
+  if (done && navigator.vibrate) navigator.vibrate([120, 80, 120]);
+  armed = false; // Needs to be turned face up once before it can start again.
+  resumeMode = 'resume';
+  if (done) elapsed = 0; // "Keep listening" after the limit gives a full new turn.
+  $('pausedTitle').textContent = done ? 'Se acabó el tiempo' : 'En pausa';
+  $('pausedText').textContent = hasSensor ? 'Si lo ponés boca abajo, sigue sonando.' : '';
+  $('resume').hidden = false; show('paused');
+}
+function problem(title, text) {
+  stopTimers(); player.pauseVideo(); armed = false; resumeMode = 'load';
+  $('pausedTitle').textContent = title; $('pausedText').textContent = text; $('resume').hidden = true; show('paused');
+}
+$('pauseBtn').onclick = () => pause('manual');
+$('resume').onclick = () => prepare('resume');
+$('restart').onclick = () => prepare('load');
+$('reveal').onclick = () => {
+  armed = false;
+  $('answer').style.background = document.body.style.background = song.year ? decadeColor(song.year) : '#4A4668';
+  $('ansCode').textContent = 'Carta ' + song.code; $('ansYear').textContent = song.year || 'Sin año';
+  $('ansTitle').textContent = song.title; $('ansArtist').textContent = song.artist;
+  show('answer');
+};
+$('next').onclick = $('next2').onclick = () => { armed = false; song = null; document.body.style.background = ''; openCamera(); };
+
+boot();
+</script>
+</body>
+</html>

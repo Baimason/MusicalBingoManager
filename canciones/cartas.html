@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preparar cartas</title><link rel="icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --sun:#FFC21A; --ink:#1B1740; --rose:#E32B60; --paper:#FFF6DC; }
+  * { box-sizing:border-box; } body { margin:0; background:var(--paper); color:var(--ink); font:500 17px/1.5 Archivo, system-ui, sans-serif; }
+  main { max-width:680px; margin:0 auto; padding:40px 24px 80px; }
+  h1, h2 { font-family:'Archivo Black', system-ui, sans-serif; font-weight:400; line-height:1.05; letter-spacing:-.02em; } h1 { font-size:44px; margin:0 0 8px; } h2 { font-size:26px; margin:48px 0 8px; }
+  label { display:block; font-weight:700; margin:20px 0 6px; }
+  input, select { width:100%; font:500 18px Archivo, system-ui, sans-serif; color:var(--ink); padding:12px 14px; min-height:52px; border:3px solid var(--ink); border-radius:12px; background:#fff; }
+  button { font:700 19px Archivo, system-ui, sans-serif; margin-top:20px; min-height:58px; padding:12px 24px; border:0; border-radius:14px; background:var(--ink); color:var(--sun); cursor:pointer; }
+  button:disabled { opacity:.5; } :focus-visible { outline:4px solid var(--rose); outline-offset:3px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; } .row button { flex:1 1 auto; margin-top:12px; } button.alt { background:transparent; color:var(--ink); border:3px solid var(--ink); }
+  .hint { margin:6px 0 0; } #msg, #checkMsg { font-weight:700; } #checkBox, #tuneBox { width:100%; max-width:480px; aspect-ratio:16/9; background:#000; margin-top:16px; } #checkBox iframe, #tuneBox iframe { width:100%; height:100%; border:0; }
+</style>
+</head>
+<body><main>
+  <h1>Preparar cartas</h1>
+  <p id="info">Cargando canciones...</p>
+  <h2>Imprimir</h2>
+  <label for="range">Cartas</label>
+  <input id="range" placeholder="Ejemplo: 1-20, 35, 101-120">
+  <p class="hint">Vacío imprime todas las que tienen año y link.</p>
+  <label for="mode">Forma de imprimir</label>
+  <select id="mode"><option value="split">Con protectores: frente y reverso en hojas aparte</option><option value="duplex">Doble cara: voltear por el borde largo</option></select>
+  <button id="make" disabled>Generar PDF</button>
+  <p id="msg" role="status"></p>
+  <h2>Elegir dónde empieza</h2>
+  <p>Buscá el estribillo en el video y tocá "Empezar aquí". Lo que marqués queda guardado en este navegador hasta que lo pasés a la hoja.</p>
+  <label for="tuneSong">Canción</label><select id="tuneSong"></select>
+  <button id="tuneOpen" disabled>Escuchar</button>
+  <div id="tunePanel" hidden>
+    <div id="tuneBox"><div id="tunePlayer"></div></div>
+    <p id="tuneNow" role="status"></p>
+    <div class="row"><button class="alt" id="tuneBack">5 s atrás</button><button class="alt" id="tuneFwd">5 s adelante</button><button id="tuneSet">Empezar aquí</button></div>
+    <div class="row"><button class="alt" id="tuneTry">Probar inicio</button><button class="alt" id="tuneNext">Siguiente canción</button></div>
+  </div>
+  <p id="tuneList"></p>
+  <button id="tuneCopy" hidden>Copiar columna Inicio</button>
+  <p class="hint" id="tuneHint" hidden>Pegala en la hoja, en la primera celda debajo de "Inicio". Sirve si la hoja sigue en el mismo orden que el archivo del repo.</p>
+  <h2>Revisar links</h2>
+  <p>Prueba cada canción en silencio y dice cuáles ya no funcionan. Conviene hacerlo antes de cada fiesta.</p>
+  <button id="check" disabled>Revisar todos</button>
+  <p id="checkMsg" role="status"></p><div id="checkBox" hidden><div id="checkPlayer"></div></div>
+</main>
+<script src="common.js"></script><script src="lib/qrcode.js"></script><script src="lib/jspdf.umd.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let songs = new Map();
+const W = 63, H = 88, COLS = 3, ROWS = 3, PAGE_W = 215.9, PAGE_H = 279.4;
+const X0 = (PAGE_W - W * COLS) / 2, Y0 = (PAGE_H - H * ROWS) / 2;
+
+loadSongs().then(s => {
+  songs = s; const ready = [...s.values()].filter(x => x.year && x.video).length;
+  $('info').textContent = s.size + ' canciones en la base, ' + ready + ' con año y link.';
+  $('make').disabled = $('check').disabled = false; setupTuner();
+}).catch(() => { $('info').textContent = 'No se pudo cargar canciones.csv.'; });
+
+function pickSongs(text) {
+  if (!text.trim()) return { list: [...songs.values()].filter(s => s.year && s.video), missing: [] };
+  const list = [], missing = [], seen = new Set();
+  for (const part of text.split(',')) {
+    const m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(part);
+    if (!m) { if (part.trim()) missing.push(part.trim()); continue; }
+    for (let n = +m[1]; n <= Math.min(+(m[2] || m[1]), 9999); n++) {
+      const code = normalizeCode(n); if (seen.has(code)) continue; seen.add(code);
+      const s = songs.get(code); if (s && s.year) list.push(s); else missing.push(code);
+    }
+  }
+  return { list, missing };
+}
+
+function drawQrSide(doc, x, y, s) {
+  doc.setFillColor('#1B1740'); doc.rect(x, y, W, H, 'F');
+  const cx = x + W / 2, cy = y + H / 2;
+  doc.setDrawColor('#FFC21A'); doc.setLineWidth(.35);
+  for (const r of [29.4, 27.9, 26.4]) doc.circle(cx, cy, r, 'S');
+  doc.setFillColor('#FFFFFF'); doc.roundedRect(cx - 18, cy - 18, 36, 36, 2, 2, 'F');
+  const qr = qrcode(1, 'Q'); qr.addData(QR_PREFIX + s.code, 'Alphanumeric'); qr.make();
+  const n = qr.getModuleCount(), size = 27, m = size / n; // 4.5 mm of white margin on each side.
+  doc.setFillColor('#000000');
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) {
+    let e = c; while (e + 1 < n && qr.isDark(r, e + 1)) e++;
+    doc.rect(cx - size / 2 + c * m, cy - size / 2 + r * m, (e - c + 1) * m + .01, m + .01, 'F'); c = e;
+  }
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor('#FFC21A');
+  doc.text(s.code, cx, y + H - 5, { align: 'center' });
+}
+function fitText(doc, text, width, sizes, maxLines) {
+  for (const size of sizes) {
+    doc.setFontSize(size); const lines = doc.splitTextToSize(text, width);
+    if (lines.length <= maxLines && lines.every(l => doc.getTextWidth(l) <= width + .1)) return { size, lines };
+  }
+  const size = sizes[sizes.length - 1]; doc.setFontSize(size);
+  return { size, lines: doc.splitTextToSize(text, width) };
+}
+function drawAnswerSide(doc, x, y, s) {
+  doc.setFillColor(decadeColor(s.year)); doc.rect(x, y, W, H, 'F');
+  doc.setTextColor('#FFFFFF'); doc.setFont('helvetica', 'bold');
+  doc.setFontSize(68); doc.text(String(s.year), x + W / 2, y + 32, { align: 'center' });
+  const t = fitText(doc, s.title, W - 12, [19, 17, 15, 13], 3), lh = t.size * .3528 * 1.1;
+  doc.setFontSize(t.size); let ty = y + 48;
+  t.lines.forEach(l => { doc.text(l, x + W / 2, ty, { align: 'center' }); ty += lh; });
+  doc.setFont('helvetica', 'normal');
+  const a = fitText(doc, s.artist, W - 12, [13, 12, 11, 10], 2); doc.setFontSize(a.size); ty += 1.5;
+  a.lines.forEach(l => { doc.text(l, x + W / 2, ty, { align: 'center' }); ty += a.size * .3528 * 1.15; });
+  doc.setFontSize(9); doc.text(s.code, x + W / 2, y + H - 5, { align: 'center' });
+}
+function cutMarks(doc) {
+  doc.setDrawColor('#000000'); doc.setLineWidth(.15);
+  for (let c = 0; c <= COLS; c++) { const x = X0 + c * W; doc.line(x, Y0 - 4.5, x, Y0 - 1); doc.line(x, Y0 + H * ROWS + 1, x, Y0 + H * ROWS + 4.5); }
+  for (let r = 0; r <= ROWS; r++) { const y = Y0 + r * H; doc.line(X0 - 4.5, y, X0 - 1, y); doc.line(X0 + W * COLS + 1, y, X0 + W * COLS + 4.5, y); }
+  doc.setDrawColor('#FFFFFF'); doc.setLineWidth(.2);
+  for (let c = 1; c < COLS; c++) doc.line(X0 + c * W, Y0, X0 + c * W, Y0 + H * ROWS);
+  for (let r = 1; r < ROWS; r++) doc.line(X0, Y0 + r * H, X0 + W * COLS, Y0 + r * H);
+}
+function buildPdf(list, mode) {
+  const doc = new jspdf.jsPDF({ unit: 'mm', format: 'letter', compress: true });
+  let first = true;
+  const page = (items, draw, mirror) => {
+    if (!first) doc.addPage('letter'); first = false;
+    items.forEach((s, i) => { let c = i % COLS; if (mirror) c = COLS - 1 - c; draw(doc, X0 + c * W, Y0 + Math.floor(i / COLS) * H, s); });
+    cutMarks(doc);
+  };
+  const pages = []; for (let i = 0; i < list.length; i += COLS * ROWS) pages.push(list.slice(i, i + COLS * ROWS));
+  if (mode === 'duplex') pages.forEach(p => { page(p, drawQrSide, false); page(p, drawAnswerSide, true); });
+  else { pages.forEach(p => page(p, drawQrSide, false)); pages.forEach(p => page(p, drawAnswerSide, false)); }
+  return doc;
+}
+$('make').onclick = () => {
+  const { list, missing } = pickSongs($('range').value);
+  if (!list.length) { $('msg').textContent = 'Ninguna de esas cartas está lista. Revisá que tengan año en la base.'; return; }
+  const doc = buildPdf(list, $('mode').value);
+  doc.save('cartas_' + list[0].code + '_a_' + list[list.length - 1].code + '.pdf');
+  $('msg').textContent = list.length + ' cartas en ' + doc.getNumberOfPages() + ' páginas. Imprimí al 100%, sin ajustar a la página.' + (missing.length ? ' No se incluyeron por faltar o no tener año: ' + missing.join(', ') + '.' : '');
+};
+
+$('check').onclick = async () => {
+  $('check').disabled = true; $('checkBox').hidden = false;
+  const all = [...songs.values()], list = all.filter(s => s.video), bad = [];
+  let settle = null, current = null, p;
+  try {
+    await loadYouTubeApi();
+    p = await new Promise(ok => { const x = new YT.Player('checkPlayer', { width: '100%', height: '100%', playerVars: { playsinline: 1 }, events: {
+      onReady: () => ok(x), onError: e => settle && settle('no permitido o borrado'),
+      onStateChange: e => { if (e.data === 1 && settle && x.getVideoData().video_id === current) settle('ok'); } } }); });
+  } catch (e) { $('checkMsg').textContent = 'No se pudo cargar YouTube.'; $('check').disabled = false; return; }
+  p.mute();
+  for (let i = 0; i < list.length; i++) {
+    $('checkMsg').textContent = 'Revisando ' + (i + 1) + ' de ' + list.length;
+    current = list[i].video.id;
+    const r = await new Promise(ok => { settle = ok; p.loadVideoById(current); setTimeout(() => ok('no respondió'), 10000); });
+    settle = null; if (r !== 'ok') bad.push(list[i].code + ' (' + r + ')');
+  }
+  p.stopVideo(); $('check').disabled = false; $('checkBox').hidden = true;
+  const none = all.length - list.length;
+  $('checkMsg').textContent = (bad.length ? 'Con problema: ' + bad.join(', ') + '.' : 'Los ' + list.length + ' links funcionan.') + (none ? ' Faltan ' + none + ' canciones por tener link.' : '');
+};
+
+// ---------- Start second of each song ----------
+let tuner = null, tuned = {};
+try { tuned = JSON.parse(localStorage.getItem('canciones_inicio') || '{}'); } catch (e) {}
+const startOf = s => tuned[s.code] !== undefined ? tuned[s.code] : s.video.start;
+const clock = n => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+const tuneSong = () => songs.get($('tuneSong').value);
+
+function setupTuner() {
+  // Forget marks that already reached canciones.csv.
+  for (const code in tuned) { const s = songs.get(code); if (!s || !s.video || s.video.start === tuned[code]) delete tuned[code]; }
+  saveTuned();
+  for (const s of songs.values()) if (s.video) $('tuneSong').add(new Option(s.code + '  ' + s.title + ', ' + s.artist, s.code));
+  $('tuneOpen').disabled = !$('tuneSong').options.length;
+}
+function saveTuned() {
+  try { localStorage.setItem('canciones_inicio', JSON.stringify(tuned)); } catch (e) {}
+  const codes = Object.keys(tuned).sort();
+  $('tuneList').textContent = codes.length ? 'Cambios sin pasar a la hoja: ' + codes.map(c => c + ' en ' + tuned[c] + ' s').join(', ') + '.' : '';
+  $('tuneCopy').hidden = $('tuneHint').hidden = !codes.length;
+}
+function playTuned() { const s = tuneSong(); tuner.loadVideoById({ videoId: s.video.id, startSeconds: startOf(s) }); }
+$('tuneOpen').onclick = async () => {
+  $('tuneOpen').disabled = true;
+  try {
+    await loadYouTubeApi(); $('tunePanel').hidden = false;
+    const s = tuneSong();
+    tuner = new YT.Player('tunePlayer', { width: '100%', height: '100%', videoId: s.video.id, playerVars: { playsinline: 1, rel: 0, start: startOf(s) }, events: {
+      onReady: () => { $('tuneOpen').hidden = true; playTuned(); }, onError: () => { $('tuneNow').textContent = 'YouTube no permite este video. Cambiá el link en la hoja.'; } } });
+    setInterval(() => { if (tuner.getPlayerState && tuner.getPlayerState() === 1) $('tuneNow').textContent = 'Va por el segundo ' + Math.floor(tuner.getCurrentTime()) + ' (' + clock(tuner.getCurrentTime()) + '). Empieza en el ' + startOf(tuneSong()) + '.'; }, 250);
+  } catch (e) { $('tuneList').textContent = 'No se pudo cargar YouTube.'; $('tuneOpen').disabled = false; }
+};
+$('tuneSong').onchange = () => { if (tuner) playTuned(); };
+$('tuneBack').onclick = () => tuner.seekTo(Math.max(0, tuner.getCurrentTime() - 5), true);
+$('tuneFwd').onclick = () => tuner.seekTo(tuner.getCurrentTime() + 5, true);
+$('tuneTry').onclick = playTuned;
+$('tuneSet').onclick = () => {
+  const s = tuneSong(), at = Math.floor(tuner.getCurrentTime());
+  if (at === s.video.start) delete tuned[s.code]; else tuned[s.code] = at;
+  saveTuned(); $('tuneNow').textContent = s.title + ' empieza en el segundo ' + at + '.';
+};
+$('tuneNext').onclick = () => { const l = $('tuneSong'); l.selectedIndex = (l.selectedIndex + 1) % l.options.length; playTuned(); };
+$('tuneCopy').onclick = async () => {
+  const text = [...songs.values()].map(s => tuned[s.code] !== undefined ? tuned[s.code] : s.start === null ? '' : s.start).join('\n');
+  try { await navigator.clipboard.writeText(text); $('tuneCopy').textContent = 'Copiada'; setTimeout(() => { $('tuneCopy').textContent = 'Copiar columna Inicio'; }, 2000); }
+  catch (e) { $('tuneList').textContent += ' El navegador no dejó copiar.'; }
+};
+</script></body></html>
