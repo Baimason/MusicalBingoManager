@@ -100,7 +100,7 @@
 </section>
 
 <section class="screen" id="playing">
-  <h2>Sonando</h2>
+  <div><h2 id="playTitle">Sonando</h2><p id="playText" style="margin-top:12px"></p></div>
   <button id="pauseBtn">Pausar</button>
 </section>
 
@@ -131,6 +131,7 @@ let songs = new Map(), player = null, playerReady = false;
 let screenName = '', song = null, limitTimer = null, blockTimer = null, countTimer = null;
 let elapsed = 0, startedAt = 0;      // Seconds of music already heard for this card.
 let hasSensor = false, faceDown = false, downSince = 0, armed = false; // armed: next face-down starts the music.
+let ad = false;                      // YouTube is showing an ad before the song.
 let resumeMode = 'load';             // 'load' = from the song's start second, 'resume' = continue where it was.
 let stream = null, scanTimer = null, scanToken = 0, wakeLock = null;
 
@@ -191,7 +192,7 @@ function onTilt(e) {
     if (armed && now - downSince > 350 && (screenName === 'turn' || screenName === 'paused')) startMusic();
   } else if (up > -0.7) {
     faceDown = false;
-    if (screenName === 'playing') pause('flip');          // Pauses before the screen can be seen.
+    if (screenName === 'playing' && !ad) pause('flip');          // Pauses before the screen can be seen.
     else if (screenName === 'paused' && song) armed = true;
   }
 }
@@ -271,14 +272,33 @@ function startMusic() {
   if (resumeMode === 'resume') player.playVideo();
   else { elapsed = 0; player.loadVideoById({ videoId: song.video.id, startSeconds: song.video.start }); }
   startedAt = 0;
-  clearTimeout(blockTimer);
-  blockTimer = setTimeout(() => { if (screenName === 'playing' && !startedAt) problem('No empezó a sonar', 'Puede ser la conexión o que el teléfono bloqueó el sonido. Probá otra vez con "Repetir la muestra".'); }, 12000);
+  setAd(false); clearInterval(blockTimer);
+  // While YouTube shows an ad the state stays "unstarted" but the clock moves. No movement at all = it is stuck.
+  let last = null, moves = 0, still = Date.now();
+  blockTimer = setInterval(() => {
+    if (screenName !== 'playing' || startedAt) return clearInterval(blockTimer);
+    const t = player.getCurrentTime() || 0;
+    if (last !== null && t > last + .1) { still = Date.now(); if (++moves >= 2 && player.getPlayerState() === -1) setAd(true); }
+    last = t;
+    if (Date.now() - still > 12000 && !ad) problem('No empezó a sonar', 'Puede ser la conexión o que el teléfono bloqueó el sonido. Probá otra vez con "Repetir la muestra".');
+  }, 500);
+}
+function setAd(on) {
+  ad = on;
+  $('playTitle').textContent = on ? 'Anuncio de YouTube' : 'Sonando';
+  $('playText').textContent = on ? 'Podés levantar el teléfono para saltarlo. La canción no empieza hasta que lo volvás a poner boca abajo.' : '';
 }
 function onPlayerState(e) {
   if (screenName === 'warm') { if (e.data === 1) setTimeout(finishWarm, 1800); return; }
   if (e.data === 1) {
     if (screenName !== 'playing') { player.pauseVideo(); return; } // Late start after a pause: keep it silent.
-    clearTimeout(blockTimer);
+    clearInterval(blockTimer);
+    if (ad) {
+      setAd(false);
+      if (hasSensor && !faceDown) { // The ad ended while someone was looking: hide the song at once.
+        pause('ad'); armed = true; return;
+      }
+    }
     if (!startedAt) {
       startedAt = Date.now();
       const limit = +$('limit').value;
@@ -294,7 +314,7 @@ function onPlayerError(e) {
   problem('Esta canción no sonó', 'YouTube no la permite o el video ya no existe. Cambiá el link de la carta ' + song.code + ' en la base.');
 }
 function stopTimers() {
-  clearTimeout(limitTimer); clearTimeout(blockTimer);
+  clearTimeout(limitTimer); clearInterval(blockTimer);
   if (startedAt) elapsed += (Date.now() - startedAt) / 1000;
   startedAt = 0;
 }
@@ -305,8 +325,8 @@ function pause(why) {
   armed = false; // Needs to be turned face up once before it can start again.
   resumeMode = 'resume';
   if (done) elapsed = 0; // "Keep listening" after the limit gives a full new turn.
-  $('pausedTitle').textContent = done ? 'Se acabó el tiempo' : 'En pausa';
-  $('pausedText').textContent = hasSensor ? 'Si lo ponés boca abajo, sigue sonando.' : '';
+  $('pausedTitle').textContent = done ? 'Se acabó el tiempo' : why === 'ad' ? 'Terminó el anuncio' : 'En pausa';
+  $('pausedText').textContent = why === 'ad' ? 'Poné el teléfono boca abajo para escuchar la canción.' : hasSensor ? 'Si lo ponés boca abajo, sigue sonando.' : '';
   $('resume').hidden = false; show('paused');
 }
 function problem(title, text) {

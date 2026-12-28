@@ -152,7 +152,7 @@ $('check').onclick = async () => {
   for (let i = 0; i < list.length; i++) {
     $('checkMsg').textContent = 'Revisando ' + (i + 1) + ' de ' + list.length;
     current = list[i].video.id;
-    const r = await new Promise(ok => { settle = ok; p.loadVideoById(current); setTimeout(() => ok('no respondió'), 10000); });
+    const r = await new Promise(ok => { settle = ok; p.loadVideoById(current); setTimeout(() => ok(p.getPlayerState() === -1 && p.getCurrentTime() > 0 ? 'ok' : 'no respondió'), 10000); /* An ad playing also means the video works. */ });
     settle = null; if (r !== 'ok') bad.push(list[i].code + ' (' + r + ')');
   }
   p.stopVideo(); $('check').disabled = false; $('checkBox').hidden = true;
