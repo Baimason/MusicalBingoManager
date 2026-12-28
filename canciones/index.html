@@ -28,6 +28,10 @@
   label { display:flex; align-items:center; justify-content:space-between; gap:12px; font-weight:700; }
   select, input { font:700 18px Archivo, system-ui, sans-serif; color:var(--ink); background:var(--paper); border:3px solid var(--ink); border-radius:12px; min-height:52px; padding:8px 12px; }
   .row { display:flex; gap:10px; } .row input { flex:1; min-width:0; font-size:24px; } .row button { width:auto; }
+  .card { border:3px solid var(--ink); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px; background:var(--paper); }
+  .card p { font-size:16px; } .card select { width:100%; background:#fff; } [hidden] { display:none !important; }
+  #files ul { margin:0; padding-left:20px; font-size:16px; overflow-wrap:anywhere; }
+  a.btn { display:block; text-align:center; text-decoration:none; }
   .msg { min-height:1.4em; font-weight:700; }
 
   /* The player keeps one single instance alive: iPhone only allows sound after a tap inside it. */
@@ -60,12 +64,43 @@
 <section class="screen" id="home">
   <h1>¿De qué año es?</h1>
   <p id="homeInfo">Cargando canciones...</p>
+  <p class="msg" id="pendingInfo" hidden></p>
   <div class="grow"></div>
+  <div class="card">
+    <label for="ytMode">Cómo suena YouTube</label>
+    <select id="ytMode"><option value="ads">Sin Premium, con anuncios</option><option value="premium">Tengo YouTube Premium</option></select>
+    <p id="adsNote">YouTube puede poner anuncios antes de cada canción. Cuando salga uno, levantá el teléfono y tocá Saltar.</p>
+    <div id="premiumNote" hidden>
+      <a class="btn" id="login" target="_blank" rel="noopener" href="https://accounts.google.com/ServiceLogin?service=youtube&amp;continue=https%3A%2F%2Fwww.youtube.com%2F">Iniciar sesión en YouTube</a>
+      <p style="margin-top:12px">Entrá con la cuenta que paga Premium, en este mismo navegador, y volvé aquí. En iPhone puede hacer falta apagar "Evitar rastreo entre sitios" en los ajustes de Safari.</p>
+    </div>
+    <button id="openFiles">Usar mis archivos de audio</button>
+  </div>
   <label>Tiempo por canción
     <select id="limit"><option value="30">30 segundos</option><option value="60" selected>1 minuto</option><option value="0">Completa</option></select>
   </label>
   <button class="main" id="start" disabled>Empezar</button>
   <p class="msg" id="homeMsg" role="status"></p>
+</section>
+
+<section class="screen" id="files">
+  <h2>Mis archivos de audio</h2>
+  <p>Las canciones que tengan archivo suenan sin anuncios. Las demás siguen con YouTube. Los archivos se quedan en este teléfono.</p>
+  <p>El nombre debe empezar con el código, como "011.mp3", o llevar artista y canción.</p>
+  <p class="msg" id="filesInfo" role="status"></p>
+  <ul id="filesBad"></ul>
+  <div class="grow"></div>
+  <input type="file" id="filePick" accept="audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac" multiple hidden>
+  <button class="main" id="addFiles">Agregar archivos</button>
+  <button id="wipeFiles" hidden>Borrar los archivos de aquí</button>
+  <button class="link" id="filesBack">Volver</button>
+</section>
+
+<section class="screen" id="other">
+  <h2>Ya hay una partida abierta</h2>
+  <p id="otherText"></p>
+  <div class="grow"></div>
+  <button class="main" id="playHere">Jugar en esta ventana</button>
 </section>
 
 <section class="screen" id="warm">
@@ -133,44 +168,132 @@ let elapsed = 0, startedAt = 0;      // Seconds of music already heard for this 
 let hasSensor = false, faceDown = false, downSince = 0, armed = false; // armed: next face-down starts the music.
 let ad = false;                      // YouTube is showing an ad before the song.
 let resumeMode = 'load';             // 'load' = from the song's start second, 'resume' = continue where it was.
+let source = 'yt';                   // 'file' = audio stored in this phone, 'yt' = YouTube.
+let fileCodes = new Set(), fileUrl = null, pendingCode = null, started = false;
+const audio = new Audio(); audio.preload = 'auto';
+const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
 let stream = null, scanTimer = null, scanToken = 0, wakeLock = null;
 
 function show(name) {
   screenName = name;
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === name));
   // The player is only out of view while it is NOT playing.
-  $('playerBox').className = name === 'warm' ? 'warm' : name === 'playing' ? '' : 'away';
+  $('playerBox').className = name === 'warm' ? 'warm' : name === 'playing' && source === 'yt' ? '' : 'away';
   scrollTo(0, 0);
 }
 
 // ---------- Start ----------
 async function boot() {
-  show('home');
-  try {
-    songs = await loadSongs();
-    const n = [...songs.values()].filter(s => s.video).length;
-    $('homeInfo').textContent = n + (n === 1 ? ' canción lista para sonar.' : ' canciones listas para sonar.');
-  } catch (e) { $('homeInfo').textContent = ''; $('homeMsg').textContent = 'No se pudo cargar canciones.csv. Revisá la conexión y recargá.'; return; }
+  $('ytMode').value = store.get('canciones_modo') === 'premium' ? 'premium' : 'ads'; paintMode();
+  pendingCode = codeFromQr(location.href); clearHash();
+  if (pendingCode && otherSession()) {
+    store.set('canciones_pendiente', { code: pendingCode, t: Date.now() });
+    $('otherText').textContent = 'La carta ' + pendingCode + ' ya quedó lista allá. Cerrá esta ventana y volvé a la otra. Para las siguientes cartas usá el botón "Escanear carta" del juego.';
+    show('other'); await new Promise(ok => { $('playHere').onclick = ok; });
+    store.set('canciones_pendiente', null);
+  }
+  show('home'); paintPending();
+  try { songs = await loadSongs(); }
+  catch (e) { $('homeInfo').textContent = ''; $('homeMsg').textContent = 'No se pudo cargar canciones.csv. Revisá la conexión y recargá.'; return; }
+  await refreshFiles();
   try {
     await loadYouTubeApi();
     player = new YT.Player('player', {
       videoId: WARMUP_VIDEO, width: '100%', height: '100%',
       playerVars: { playsinline: 1, rel: 0, controls: 1 },
-      events: { onReady: () => { playerReady = true; $('start').disabled = false; }, onStateChange: onPlayerState, onError: onPlayerError }
+      events: { onReady: () => { playerReady = true; paintStart(); }, onStateChange: onPlayerState, onError: onPlayerError }
     });
-  } catch (e) { $('homeMsg').textContent = 'No se pudo cargar YouTube. Revisá la conexión y recargá.'; }
+  } catch (e) { $('homeMsg').textContent = 'No se pudo cargar YouTube. Solo van a sonar las canciones con archivo propio.'; }
+  paintStart();
+}
+const playable = s => fileCodes.has(s.code) || (s.video && playerReady);
+function paintStart() {
+  const all = [...songs.values()], n = all.filter(s => s.video || fileCodes.has(s.code)).length;
+  $('homeInfo').textContent = n + (n === 1 ? ' canción lista para sonar' : ' canciones listas para sonar') + (fileCodes.size ? ', ' + fileCodes.size + ' con archivo propio.' : '.');
+  $('start').disabled = !all.some(playable);
+}
+function clearHash() { if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
+function paintPending() {
+  $('pendingInfo').hidden = !pendingCode;
+  $('pendingInfo').textContent = pendingCode ? 'Carta ' + pendingCode + ' escaneada. Tocá Empezar para escucharla.' : '';
+}
+addEventListener('hashchange', () => { // The same window was opened again from another card.
+  const code = codeFromQr(location.href); clearHash(); if (code) takeCard(code);
+});
+function takeCard(code) {
+  if (!started || screenName === 'warm') { pendingCode = code; paintPending(); return; }
+  if (screenName === 'playing') pause('manual');
+  closeCamera(); stopCount(); useCode(code);
 }
 $('start').onclick = () => {
+  started = true; markSession();
   askSensor(); keepAwake();
-  show('warm');
+  audio.src = SILENCE; audio.play().catch(() => {}); // iPhone only lets sound start later if this tap played something.
+  if (playerReady && [...songs.values()].some(s => s.video && !fileCodes.has(s.code))) show('warm'); else afterWarm();
 };
 $('warmSkip').onclick = finishWarm;
-function finishWarm() { if (screenName !== 'warm') return; player.pauseVideo(); show('ready'); }
+function finishWarm() { if (screenName !== 'warm') return; player.pauseVideo(); afterWarm(); }
+function afterWarm() { const code = pendingCode; pendingCode = null; paintPending(); if (code) useCode(code); else show('ready'); }
+
+// ---------- One game at a time ----------
+// Every scan with the phone's own camera opens a new window. The window that has the game open gets the card instead.
+const SESSION_ID = Math.random().toString(36).slice(2);
+function markSession() { if (started) store.set('canciones_sesion', { id: SESSION_ID, t: Date.now() }); }
+function otherSession() { const s = store.get('canciones_sesion'); return !!s && s.id !== SESSION_ID && Date.now() - s.t < 2 * 3600e3; }
+setInterval(() => { if (document.visibilityState === 'visible' && !otherSession()) markSession(); }, 20000);
+addEventListener('pagehide', () => { const s = store.get('canciones_sesion'); if (s && s.id === SESSION_ID) store.set('canciones_sesion', null); });
+addEventListener('pageshow', e => { if (e.persisted) markSession(); });
+function takePending() {
+  const p = store.get('canciones_pendiente'); if (!p) return;
+  store.set('canciones_pendiente', null);
+  if (Date.now() - p.t < 5 * 60e3) takeCard(p.code);
+}
+
+// ---------- YouTube account ----------
+function paintMode() { const p = $('ytMode').value === 'premium'; $('premiumNote').hidden = !p; $('adsNote').hidden = p; }
+$('ytMode').onchange = () => { store.set('canciones_modo', $('ytMode').value); paintMode(); };
+let loginOpened = false;
+$('login').onclick = () => { loginOpened = true; };
+
+// ---------- Own audio files ----------
+async function refreshFiles() {
+  try { fileCodes = new Set((await listFileCodes()).filter(c => songs.has(c))); } catch (e) { fileCodes = new Set(); }
+  $('filesInfo').textContent = fileCodes.size ? fileCodes.size + ' de ' + songs.size + ' canciones tienen archivo.' : 'Todavía no hay archivos.';
+  $('wipeFiles').hidden = !fileCodes.size; paintStart();
+}
+$('openFiles').onclick = () => { $('filesBad').textContent = ''; show('files'); };
+$('filesBack').onclick = () => show('home');
+$('addFiles').onclick = () => $('filePick').click();
+$('filePick').onchange = async () => {
+  const list = [...$('filePick').files], bad = []; $('filePick').value = ''; $('filesBad').textContent = '';
+  if (!list.length) return;
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  let failed = false;
+  for (let i = 0; i < list.length; i++) {
+    $('filesInfo').textContent = 'Guardando ' + (i + 1) + ' de ' + list.length;
+    const code = matchFile(list[i].name, songs);
+    if (!code) { bad.push(list[i].name + ': no reconocí la canción'); continue; }
+    try { await saveFile(code, list[i]); } catch (e) { bad.push(list[i].name + ': no se pudo guardar'); failed = true; }
+  }
+  await refreshFiles();
+  if (failed) $('filesInfo').textContent += ' Puede que falte espacio en el teléfono.';
+  for (const t of bad) { const li = document.createElement('li'); li.textContent = t; $('filesBad').append(li); }
+};
+$('wipeFiles').onclick = async () => {
+  if (confirm('¿Borrar los archivos guardados en este navegador? Los originales no se tocan.')) { await clearFiles(); await refreshFiles(); }
+};
 
 async function keepAwake() { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { if (playerReady && screenName !== 'home') keepAwake(); }
-  else { if (screenName === 'playing') pause('manual'); if (screenName === 'scan') { closeCamera(); show('ready'); } }
+  if (document.visibilityState === 'visible') {
+    if (loginOpened && !started) { location.reload(); return; } // The player only notices the new account after a reload.
+    if (started) { keepAwake(); takePending(); }
+  } else {
+    markSession(); if (screenName === 'playing') pause('manual'); if (screenName === 'scan') { closeCamera(); show('ready'); } }
 });
 
 // ---------- Face-down sensor ----------
@@ -210,9 +333,11 @@ async function openCamera() {
   $('readyMsg').textContent = ''; $('scanMsg').textContent = 'Abriendo la cámara...'; show('scan');
   try {
     if (!navigator.mediaDevices) throw new Error('nocam');
-    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
     if (token !== scanToken) { s.getTracks().forEach(t => t.stop()); return; }
     stream = s; $('cam').srcObject = s; await $('cam').play().catch(() => {});
+    const track = s.getVideoTracks()[0];
+    try { if ((track.getCapabilities().focusMode || []).includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {}
     $('scanMsg').textContent = 'Apuntá al QR de la carta';
   } catch (e) {
     if (token !== scanToken) return;
@@ -220,18 +345,32 @@ async function openCamera() {
     $('readyMsg').textContent = e.name === 'NotAllowedError' ? 'Falta el permiso de la cámara. Activalo en el navegador o escribí el código de la carta.' : 'No se pudo abrir la cámara. Escribí el código de la carta.';
     return;
   }
+  // The browser's own reader when there is one, plus jsQR switching between a close-up and the whole view.
+  let native = null, busy = false, turn = 0;
+  try { if (window.BarcodeDetector && (await BarcodeDetector.getSupportedFormats()).includes('qr_code')) native = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
+  if (token !== scanToken) return;
   const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
-  cv.width = cv.height = 480;
-  scanTimer = setInterval(() => {
-    const v = $('cam'); if (!v.videoWidth) return;
-    const side = Math.min(v.videoWidth, v.videoHeight) * .9;
-    cx.drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, 480, 480);
-    const r = jsQR(cx.getImageData(0, 0, 480, 480).data, 480, 480, { inversionAttempts: 'dontInvert' });
-    if (!r || !r.data) return;
-    const code = codeFromQr(r.data);
-    if (!code) { $('scanMsg').textContent = 'Ese QR no es de este juego'; return; }
-    closeCamera(); if (navigator.vibrate) navigator.vibrate(60);
-    useCode(code);
+  scanTimer = setInterval(async () => {
+    const v = $('cam'); if (!v.videoWidth || busy) return;
+    busy = true;
+    try {
+      let text = null;
+      if (native) { const f = await native.detect(v).catch(() => { native = null; return []; }); if (f.length) text = f[0].rawValue; }
+      if (token !== scanToken) return;
+      if (!text) {
+        const short = Math.min(v.videoWidth, v.videoHeight), wide = turn++ % 2;
+        const w = wide ? v.videoWidth : short * .7, h = wide ? v.videoHeight : short * .7, k = Math.min(1, (wide ? 960 : 640) / Math.max(w, h));
+        cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+        cx.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, cv.width, cv.height);
+        const q = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+        if (q && q.data) text = q.data;
+      }
+      if (!text) return;
+      const code = codeFromQr(text);
+      if (!code) { $('scanMsg').textContent = 'Ese QR no es de este juego'; return; }
+      closeCamera(); if (navigator.vibrate) navigator.vibrate(60);
+      useCode(code);
+    } finally { busy = false; }
   }, 160);
 }
 $('codeForm').onsubmit = e => {
@@ -240,14 +379,19 @@ $('codeForm').onsubmit = e => {
   if (code) useCode(code); else $('readyMsg').textContent = 'Escribí el número que está en la carta.';
 };
 
-function useCode(code) {
+async function useCode(code) {
   const s = songs.get(code);
-  if (!s || !s.video) {
+  let file = null;
+  if (s && fileCodes.has(code)) file = await getFile(code).catch(() => null);
+  if (!s || (!file && !(s.video && playerReady))) {
     show('ready');
-    $('readyMsg').textContent = s ? 'La carta ' + code + ' todavía no tiene link de YouTube.' : 'La carta ' + code + ' no está en la base.';
+    $('readyMsg').textContent = !s ? 'La carta ' + code + ' no está en la base.' : s.video ? 'YouTube no cargó y la carta ' + code + ' no tiene archivo propio.' : 'La carta ' + code + ' todavía no tiene link de YouTube ni archivo.';
     return;
   }
   $('readyMsg').textContent = '';
+  if (fileUrl) URL.revokeObjectURL(fileUrl);
+  fileUrl = null; source = file ? 'file' : 'yt';
+  if (file) { fileUrl = URL.createObjectURL(file); audio.src = fileUrl; audio.load(); }
   song = s; elapsed = 0; prepare('load');
 }
 
@@ -268,17 +412,23 @@ $('playNow').onclick = () => {
 function stopSensorStart() { armed = false; }
 
 function startMusic() {
-  stopCount(); armed = false; show('playing');
-  if (resumeMode === 'resume') player.playVideo();
-  else { elapsed = 0; player.loadVideoById({ videoId: song.video.id, startSeconds: song.video.start }); }
-  startedAt = 0;
+  stopCount(); armed = false; startedAt = 0; show('playing');
+  if (resumeMode !== 'resume') elapsed = 0;
+  if (source === 'file') {
+    if (resumeMode !== 'resume') {
+      const go = () => { audio.currentTime = song.start < audio.duration - 5 ? song.start : 0; };
+      if (audio.readyState >= 1) go(); else audio.addEventListener('loadedmetadata', go, { once: true });
+    }
+    audio.play().catch(e => { if (e.name === 'NotAllowedError' && screenName === 'playing') problem('El teléfono bloqueó el sonido', 'Tocá "Repetir la muestra" y después "Sonar en 3 segundos".'); });
+  } else if (resumeMode === 'resume') player.playVideo();
+  else player.loadVideoById({ videoId: song.video.id, startSeconds: song.start });
   setAd(false); clearInterval(blockTimer);
   // While YouTube shows an ad the state stays "unstarted" but the clock moves. No movement at all = it is stuck.
   let last = null, moves = 0, still = Date.now();
   blockTimer = setInterval(() => {
     if (screenName !== 'playing' || startedAt) return clearInterval(blockTimer);
-    const t = player.getCurrentTime() || 0;
-    if (last !== null && t > last + .1) { still = Date.now(); if (++moves >= 2 && player.getPlayerState() === -1) setAd(true); }
+    const t = (source === 'file' ? audio.currentTime : player.getCurrentTime()) || 0;
+    if (last !== null && t > last + .1) { still = Date.now(); if (++moves >= 2 && source === 'yt' && player.getPlayerState() === -1) setAd(true); }
     last = t;
     if (Date.now() - still > 12000 && !ad) problem('No empezó a sonar', 'Puede ser la conexión o que el teléfono bloqueó el sonido. Probá otra vez con "Repetir la muestra".');
   }, 500);
@@ -286,9 +436,10 @@ function startMusic() {
 function setAd(on) {
   ad = on;
   $('playTitle').textContent = on ? 'Anuncio de YouTube' : 'Sonando';
-  $('playText').textContent = on ? 'Podés levantar el teléfono para saltarlo. La canción no empieza hasta que lo volvás a poner boca abajo.' : '';
+  $('playText').textContent = !on ? '' : 'Levantá el teléfono y tocá Saltar. La canción espera a que lo volvás a poner boca abajo.' + ($('ytMode').value === 'premium' ? ' Si pagás Premium, este navegador no está usando esa cuenta.' : '');
 }
 function onPlayerState(e) {
+  if (source === 'file' && screenName !== 'warm') { if (e.data === 1) player.pauseVideo(); return; }
   if (screenName === 'warm') { if (e.data === 1) setTimeout(finishWarm, 1800); return; }
   if (e.data === 1) {
     if (screenName !== 'playing') { player.pauseVideo(); return; } // Late start after a pause: keep it silent.
@@ -299,18 +450,32 @@ function onPlayerState(e) {
         pause('ad'); armed = true; return;
       }
     }
-    if (!startedAt) {
-      startedAt = Date.now();
-      const limit = +$('limit').value;
-      clearTimeout(limitTimer);
-      if (limit) limitTimer = setTimeout(() => pause('time'), Math.max(1, limit - elapsed) * 1000);
-    }
-  } else if (e.data === 3 && startedAt) { // Buffering does not count as listening time.
-    elapsed += (Date.now() - startedAt) / 1000; startedAt = 0; clearTimeout(limitTimer);
-  } else if (e.data === 0 && screenName === 'playing') pause('time');
+    startClock();
+  } else if (e.data === 3) holdClock();
+  else if (e.data === 0 && screenName === 'playing') pause('time');
 }
+function startClock() {
+  if (startedAt) return;
+  startedAt = Date.now();
+  const limit = +$('limit').value;
+  clearTimeout(limitTimer);
+  if (limit) limitTimer = setTimeout(() => pause('time'), Math.max(1, limit - elapsed) * 1000);
+}
+function holdClock() { // Buffering does not count as listening time.
+  if (!startedAt) return;
+  elapsed += (Date.now() - startedAt) / 1000; startedAt = 0; clearTimeout(limitTimer);
+}
+audio.addEventListener('playing', () => {
+  if (audio.src !== fileUrl) return;
+  if (screenName !== 'playing') { audio.pause(); return; }
+  clearInterval(blockTimer); startClock();
+});
+audio.addEventListener('waiting', () => { if (source === 'file') holdClock(); });
+audio.addEventListener('ended', () => { if (screenName === 'playing' && source === 'file') pause('time'); });
+audio.addEventListener('error', () => { if (song && source === 'file' && audio.src === fileUrl) problem('Este archivo no sonó', 'El teléfono no pudo leer el audio de la carta ' + song.code + '. Probá con un MP3.'); });
+function stopSound() { if (source === 'file') audio.pause(); else player.pauseVideo(); }
 function onPlayerError(e) {
-  if (!song || screenName === 'home' || screenName === 'warm') return;
+  if (!song || source !== 'yt' || screenName === 'home' || screenName === 'warm') return;
   problem('Esta canción no sonó', 'YouTube no la permite o el video ya no existe. Cambiá el link de la carta ' + song.code + ' en la base.');
 }
 function stopTimers() {
@@ -319,7 +484,7 @@ function stopTimers() {
   startedAt = 0;
 }
 function pause(why) {
-  stopTimers(); player.pauseVideo();
+  stopTimers(); stopSound();
   const done = why === 'time';
   if (done && navigator.vibrate) navigator.vibrate([120, 80, 120]);
   armed = false; // Needs to be turned face up once before it can start again.
@@ -330,7 +495,7 @@ function pause(why) {
   $('resume').hidden = false; show('paused');
 }
 function problem(title, text) {
-  stopTimers(); player.pauseVideo(); armed = false; resumeMode = 'load';
+  stopTimers(); stopSound(); armed = false; resumeMode = 'load';
   $('pausedTitle').textContent = title; $('pausedText').textContent = text; $('resume').hidden = true; show('paused');
 }
 $('pauseBtn').onclick = () => pause('manual');
@@ -345,6 +510,7 @@ $('reveal').onclick = () => {
 };
 $('next').onclick = $('next2').onclick = () => { armed = false; song = null; document.body.style.background = ''; openCamera(); };
 
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 boot();
 </script>
 </body>

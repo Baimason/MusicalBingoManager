@@ -1,1 +1,20 @@
-{ "name": "¿De qué año es?", "short_name": "¿De qué año?", "start_url": "./index.html", "scope": "./", "display": "standalone", "background_color": "#FFC21A", "theme_color": "#FFC21A", "lang": "es", "icons": [ { "src": "icon.png", "sizes": "512x512", "type": "image/png" } ] }
+{
+  "name": "¿De qué año es?",
+  "short_name": "¿De qué año?",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFC21A",
+  "theme_color": "#FFC21A",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  }
+}

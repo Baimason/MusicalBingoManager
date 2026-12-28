@@ -1,7 +1,9 @@
 // Shared by index.html (player) and cartas.html (card printing).
 // The song database is canciones.csv, exactly as the spreadsheet downloads it.
 
-const QR_PREFIX = 'MUS-'; // Printed QR codes hold plain text such as MUS-017, never a URL.
+// Printed QR codes hold this link plus the card code, so the phone's own camera opens the game.
+// It is printed on the cards: changing it means printing them again.
+const QR_LINK = 'https://baimason.github.io/MusicalBingoManager/canciones/#';
 
 const DEFAULT_START = 30; // Second where a song starts when its Inicio cell is empty.
 
@@ -31,10 +33,10 @@ function normalizeCode(raw) {
   return m ? m[1].padStart(3, '0') : null;
 }
 
-// Only accepts this game's QR codes, so any other QR is ignored.
+// Only accepts this game's QR codes. MUS-017 is the format of the first test cards.
 function codeFromQr(text) {
-  const t = String(text || '').trim().toUpperCase();
-  return t.startsWith(QR_PREFIX) ? normalizeCode(t.slice(QR_PREFIX.length)) : null;
+  const m = /(?:\/canciones\/(?:index\.html)?#|^MUS-)(\d{1,4})$/i.exec(String(text || '').trim());
+  return m ? normalizeCode(m[1]) : null;
 }
 
 // Accepts watch, youtu.be, shorts, embed and music.youtube.com links. ?t=30 sets the start second.
@@ -75,7 +77,8 @@ async function loadSongs() {
       artist: (r[c.artist] || '').trim(),
       title: (r[c.title] || '').trim(),
       year: parseInt(r[c.year], 10) || null,
-      start: own, // As written in the Inicio column, null if empty.
+      startCell: own, // As written in the Inicio column, null if empty.
+      start: own !== null ? own : video ? video.start : DEFAULT_START,
       video
     });
   }
@@ -96,4 +99,45 @@ function loadYouTubeApi() {
 const DECADES = { 1950: '#7A4CC2', 1960: '#D92E62', 1970: '#D9540B', 1980: '#0F857A', 1990: '#2857CC', 2000: '#A3188F', 2010: '#94690A', 2020: '#357F2A' };
 function decadeColor(year) {
   return DECADES[Math.floor(year / 10) * 10] || '#4A4668';
+}
+
+// ---------- Audio files kept in this browser (never uploaded anywhere) ----------
+function openFilesDb() {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('canciones', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('audio');
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+  });
+}
+async function filesDo(mode, action) {
+  const db = await openFilesDb();
+  try {
+    return await new Promise((ok, no) => {
+      const tx = db.transaction('audio', mode), req = action(tx.objectStore('audio'));
+      tx.oncomplete = () => ok(req && req.result); tx.onerror = tx.onabort = () => no(tx.error);
+    });
+  } finally { db.close(); }
+}
+const listFileCodes = () => filesDo('readonly', st => st.getAllKeys());
+const getFile = code => filesDo('readonly', st => st.get(code));
+const saveFile = (code, file) => filesDo('readwrite', st => st.put(file, code));
+const clearFiles = () => filesDo('readwrite', st => st.clear());
+
+const words = t => ' ' + String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+// "011 lo que sea.mp3" goes by code. Otherwise the name must hold the title and the artist.
+function matchFile(fileName, songs) {
+  const base = fileName.replace(/\.[^.]+$/, '');
+  const byCode = /^\s*(\d{3,4})(?!\d)/.exec(base);
+  if (byCode && songs.has(normalizeCode(byCode[1]))) return normalizeCode(byCode[1]);
+  const name = words(base), bare = words(base.replace(/^\s*\d{1,2}\s*[-._]\s*/, ''));
+  const common = new Set(['con', 'los', 'las', 'del', 'the', 'sonora']);
+  const found = [];
+  for (const s of songs.values()) {
+    const title = words(s.title); if (!name.includes(title)) continue;
+    const rest = name.replace(title, ' ');
+    const artist = words(s.artist).trim().split(' ').some(w => w.length > 2 && !common.has(w) && (' ' + rest + ' ').includes(' ' + w + ' '));
+    if (artist || bare === title) found.push({ code: s.code, score: (artist ? 1000 : 0) + title.length });
+  }
+  found.sort((x, y) => y.score - x.score);
+  return found.length && (found.length === 1 || found[0].score > found[1].score) ? found[0].code : null;
 }
