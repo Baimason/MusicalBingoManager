@@ -1,6 +1,6 @@
 // Network first: always the newest version online, the last saved copy when there is no internet.
-const CACHE = 'canciones-v1';
-const FILES = ['./', 'index.html', 'common.js', 'lib/jsQR.js', 'canciones.csv', 'manifest.webmanifest', 'icon.png'];
+const CACHE = 'canciones-v2';
+const FILES = ['./', 'index.html', 'common.js', 'cue.js', 'lib/jsQR.js', 'canciones.csv', 'manifest.webmanifest', 'icon.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

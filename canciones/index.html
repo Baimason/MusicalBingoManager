@@ -31,6 +31,7 @@
   .card { border:3px solid var(--ink); border-radius:16px; padding:16px; display:flex; flex-direction:column; gap:12px; background:var(--paper); }
   .card p { font-size:16px; } .card select { width:100%; background:#fff; } [hidden] { display:none !important; }
   #files ul { margin:0; padding-left:20px; font-size:16px; overflow-wrap:anywhere; }
+  #guide ol { margin:0; padding-left:26px; display:flex; flex-direction:column; gap:14px; }
   a.btn { display:block; text-align:center; text-decoration:none; }
   .msg { min-height:1.4em; font-weight:700; }
 
@@ -70,11 +71,7 @@
     <label for="ytMode">Cómo suena YouTube</label>
     <select id="ytMode"><option value="ads">Sin Premium, con anuncios</option><option value="premium">Tengo YouTube Premium</option></select>
     <p id="adsNote">YouTube puede poner anuncios antes de cada canción. Cuando salga uno, levantá el teléfono y tocá Saltar.</p>
-    <div id="premiumNote" hidden>
-      <a class="btn" id="login" target="_blank" rel="noopener" href="https://accounts.google.com/ServiceLogin?service=youtube&amp;uilel=3&amp;passive=true&amp;hl=es-419&amp;continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26hl%3Des-419%26noapp%3D1%26next%3Dhttps%253A%252F%252Fwww.youtube.com%252F%253Fnoapp%253D1">Iniciar sesión en YouTube</a>
-      <p style="margin-top:12px">Entrá con la cuenta que paga Premium. Cuando veas el logo de Premium en la página de YouTube, cerrá esa ventana y volvé aquí.</p>
-      <p id="iosNote" style="margin-top:12px" hidden><b>En iPhone hacen falta dos cosas:</b> 1) la sesión tiene que ser la de Safari, no la de la app. 2) En Ajustes, Apps, Safari, apagá "Evitar rastreo entre sitios". Después cerrá esta pestaña y abrí el juego otra vez.</p>
-    </div>
+    <button id="premiumNote" hidden>Cómo quitar los anuncios</button>
     <button id="openFiles">Usar mis archivos de audio</button>
   </div>
   <label>Tiempo por canción
@@ -82,6 +79,28 @@
   </label>
   <button class="main" id="start" disabled>Empezar</button>
   <p class="msg" id="homeMsg" role="status"></p>
+</section>
+
+<section class="screen" id="guide">
+  <h2>YouTube sin anuncios</h2>
+  <p>Hacelo antes de jugar, en el teléfono que va a poner la música.</p>
+  <ol id="guideIos" hidden>
+    <li>Salí a <b>Ajustes, Apps, Safari</b> y apagá <b>Evitar rastreo entre sitios</b>. Si queda encendido, YouTube no ve tu cuenta y pone anuncios.</li>
+    <li>Volvé aquí, tocá el botón de abajo y entrá con la cuenta que paga Premium.</li>
+    <li>Cuando veas el logo de <b>YouTube Premium</b>, cerrá esa ventana y volvé al juego.</li>
+  </ol>
+  <ol id="guideOther" hidden>
+    <li>Tocá el botón de abajo y entrá con la cuenta que paga Premium.</li>
+    <li>Cuando veas el logo de <b>YouTube Premium</b>, cerrá esa ventana y volvé al juego.</li>
+    <li>Si siguen saliendo anuncios, permití las cookies de terceros en los ajustes del navegador.</li>
+  </ol>
+  <a class="btn" id="login" target="_blank" rel="noopener" href="https://accounts.google.com/ServiceLogin?service=youtube&amp;uilel=3&amp;passive=true&amp;hl=es-419&amp;continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26hl%3Des-419%26noapp%3D1%26next%3Dhttps%253A%252F%252Fwww.youtube.com%252F%253Fnoapp%253D1">Iniciar sesión en YouTube</a>
+  <div class="card" id="guideTips" hidden>
+    <p><b>La sesión de la app de YouTube no cuenta.</b> Tiene que ser la de Safari, sin navegación privada y en el mismo perfil donde abrís el juego.</p>
+    <p>Cuando terminen de jugar podés volver a encender esa opción de Safari. Para la próxima partida, apagala otra vez.</p>
+  </div>
+  <div class="grow"></div>
+  <button class="main" id="guideBack">Listo</button>
 </section>
 
 <section class="screen" id="files">
@@ -171,6 +190,7 @@
 </section>
 
 <script src="common.js"></script>
+<script src="cue.js"></script>
 <script src="lib/jsQR.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -183,6 +203,7 @@ let ad = false;                      // YouTube is showing an ad before the song
 let tapReady = false, tapEach = false, viaTap = false; // The phone wants a tap inside the player before each song.
 let manual = false, looking = false; // manual: someone taps play on the song itself. looking: phone still face up after that.
 let played = false, muteTry = false, trace = [];
+let afterAd = false; // Paused by the end of an ad, before the song was heard.
 let resumeMode = 'load';             // 'load' = from the song's start second, 'resume' = continue where it was.
 let source = 'yt';                   // 'file' = audio stored in this phone, 'yt' = YouTube.
 let fileCodes = new Set(), fileUrl = null, pendingCode = null, started = false;
@@ -249,7 +270,7 @@ function takeCard(code) {
 }
 $('start').onclick = () => {
   started = true; markSession();
-  askSensor(); keepAwake();
+  askSensor(); keepAwake(); unlockCue();
   audio.src = SILENCE; audio.play().catch(() => {}); // iPhone only lets sound start later if this tap played something.
   if (playerReady && [...songs.values()].some(s => s.video && !fileCodes.has(s.code))) show('warm'); else afterWarm();
 };
@@ -275,9 +296,12 @@ function takePending() {
 
 // ---------- YouTube account ----------
 function paintMode() { const p = $('ytMode').value === 'premium'; $('premiumNote').hidden = !p; $('adsNote').hidden = p; }
-$('ytMode').onchange = () => { store.set('canciones_modo', $('ytMode').value); paintMode(); };
-// noapp=1 in the link is YouTube's own switch that stops iPhone from jumping to the YouTube app.
-$('iosNote').hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+$('ytMode').onchange = () => { store.set('canciones_modo', $('ytMode').value); paintMode(); if ($('ytMode').value === 'premium') show('guide'); };
+$('premiumNote').onclick = () => show('guide');
+$('guideBack').onclick = () => show('home');
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+$('guideIos').hidden = $('guideTips').hidden = !IOS; $('guideOther').hidden = IOS;
+// noapp=1 in the sign-in link is YouTube's own switch that stops iPhone from jumping to the YouTube app.
 let loginOpened = false;
 $('login').onclick = () => { loginOpened = true; };
 
@@ -312,10 +336,11 @@ $('wipeFiles').onclick = async () => {
 async function keepAwake() { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
+    if (started) unlockCue();
     if (loginOpened && !started) { location.reload(); return; } // The player only notices the new account after a reload.
     if (started) { keepAwake(); takePending(); }
   } else {
-    markSession(); if (screenName === 'playing') pause('manual'); if (screenName === 'scan') { closeCamera(); show('ready'); } }
+    markSession(); if (counting) cancelCount(); if (screenName === 'playing') pause('manual'); if (screenName === 'scan') { closeCamera(); show('ready'); } }
 });
 
 // ---------- Face-down sensor ----------
@@ -338,9 +363,10 @@ function onTilt(e) {
   if (up < -0.85) {
     if (!faceDown) { faceDown = true; downSince = now; }
     looking = false;
-    if (armed && now - downSince > 350 && (screenName === 'turn' || screenName === 'paused' || (screenName === 'tap' && tapReady))) startMusic();
+    if (armed && now - downSince > 350 && (screenName === 'turn' || screenName === 'paused' || (screenName === 'tap' && tapReady))) flipped();
   } else if (up > -0.7) {
     faceDown = false;
+    if (counting === 'flip') cancelCount();
     if (screenName === 'playing' && !ad && !looking && !manual) pause('flip');          // Pauses before the screen can be seen.
     else if (screenName === 'paused' && song) armed = true;
   }
@@ -423,7 +449,8 @@ async function useCode(code) {
 
 // ---------- Music ----------
 function prepare(mode) {
-  if (source === 'yt' && tapEach) { resumeMode = mode; askTap(); return; }
+  stopCount(); if (mode === 'load') afterAd = false;
+  if (source === 'yt' && tapEach && mode === 'load') { resumeMode = mode; askTap(); return; }
   viaTap = false;
   resumeMode = mode; armed = true; faceDown = false;
   $('count').textContent = '';
@@ -432,12 +459,30 @@ function prepare(mode) {
   show('turn');
 }
 $('turnCancel').onclick = () => { stopCount(); armed = false; song = null; show('ready'); };
-function stopCount() { clearInterval(countTimer); countTimer = null; $('count').textContent = ''; }
-$('playNow').onclick = () => {
-  let n = 3; $('playNow').hidden = true; $('count').textContent = n; stopSensorStart();
-  countTimer = setInterval(() => { n--; if (n > 0) { $('count').textContent = n; return; } startMusic(); }, 1000);
-};
-function stopSensorStart() { armed = false; }
+const COUNT = { flip: .6, manual: 1, tail: CUE_TAIL }; // Seconds between ticks after turning the phone, and after the button.
+let counting = null, stopCue = null; // counting: 'flip' or 'manual' while the countdown runs.
+function stopCount() {
+  clearInterval(countTimer); clearTimeout(countTimer); countTimer = null;
+  if (stopCue) stopCue();
+  stopCue = counting = null; $('count').textContent = '';
+}
+function countdown(kind, paint) {
+  stopCount(); counting = kind; armed = false; stopCue = playCue(COUNT[kind]);
+  let n = 3; paint(n);
+  countTimer = setInterval(() => {
+    n--; if (n > 0) { paint(n); return; }
+    clearInterval(countTimer); paint('');
+    countTimer = setTimeout(() => { stopCue = null; startMusic(); }, COUNT.tail * 1000);
+  }, COUNT[kind] * 1000);
+}
+function cancelCount() { // The phone was lifted or the game was left halfway.
+  stopCount(); armed = true; $('playNow').hidden = false; $('tapNow').hidden = !tapReady;
+  if (screenName === 'tap' && tapReady) $('tapTitle').textContent = 'Ahora boca abajo';
+}
+function flipped() { // Only a song that nobody has heard yet gets the countdown.
+  if (resumeMode === 'load' || afterAd) countdown('flip', () => {}); else startMusic();
+}
+$('playNow').onclick = () => { $('playNow').hidden = true; countdown('manual', n => { $('count').textContent = n; }); };
 
 // ---------- Tap inside the player (iPhone) ----------
 // Safari may refuse to start a song by itself. A neutral clip, started by a real tap, is swapped for the song while it plays.
@@ -454,10 +499,7 @@ function tapDone() {
   $('tapText').textContent = hasSensor ? 'Dejá el video sonando y volteá el teléfono. Ahí cambia a la canción.' : 'Dejá el video sonando, tocá el botón y volteá el teléfono.';
   $('tapNow').hidden = false;
 }
-$('tapNow').onclick = () => {
-  let n = 3; armed = false; $('tapNow').hidden = true; $('tapTitle').textContent = 'En ' + n;
-  countTimer = setInterval(() => { n--; if (n > 0) { $('tapTitle').textContent = 'En ' + n; return; } startMusic(); }, 1000);
-};
+$('tapNow').onclick = () => { $('tapNow').hidden = true; countdown('manual', n => { $('tapTitle').textContent = n ? 'En ' + n : 'Ya'; }); };
 $('tapCancel').onclick = () => { stopCount(); armed = tapReady = false; song = null; player.pauseVideo(); show('ready'); };
 function songBlocked() { // The song did not start by itself.
   stopTimers(); setAd(false); player.pauseVideo();
@@ -501,7 +543,7 @@ function startMusic() {
 function setAd(on) {
   ad = on;
   $('playTitle').textContent = on ? 'Anuncio de YouTube' : 'Sonando';
-  $('playText').textContent = !on ? '' : 'Levantá el teléfono y tocá Saltar. La canción espera a que lo volvás a poner boca abajo.' + ($('ytMode').value === 'premium' ? ' El reproductor no está viendo tu cuenta Premium. En iPhone, apagá "Evitar rastreo entre sitios" en Ajustes, Apps, Safari, y abrí el juego otra vez.' : '');
+  $('playText').textContent = !on ? '' : 'Levantá el teléfono y tocá Saltar. La canción espera a que lo volvás a poner boca abajo.' + ($('ytMode').value === 'premium' ? ' El reproductor no está viendo tu cuenta Premium: seguí los pasos de "Cómo quitar los anuncios" en el inicio.' : '');
 }
 function onPlayerState(e) {
   if (source === 'file' && screenName !== 'warm') { if (e.data === 1) player.pauseVideo(); return; }
@@ -563,6 +605,7 @@ function pause(why) {
   if (done && navigator.vibrate) navigator.vibrate([120, 80, 120]);
   armed = false; // Needs to be turned face up once before it can start again.
   resumeMode = 'resume';
+  afterAd = why === 'ad';
   if (done) elapsed = 0; // "Keep listening" after the limit gives a full new turn.
   $('pausedTitle').textContent = done ? 'Se acabó el tiempo' : why === 'ad' ? 'Terminó el anuncio' : 'En pausa';
   $('pausedText').textContent = why === 'ad' ? (hasSensor ? 'Poné el teléfono boca abajo para escuchar la canción.' : 'Tocá "Seguir escuchando" y volteá el teléfono.') : hasSensor ? 'Si lo ponés boca abajo, sigue sonando.' : '';

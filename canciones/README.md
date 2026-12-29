@@ -14,3 +14,4 @@ Juego de cartas musical para un solo teléfono. Vive en la carpeta `canciones/` 
 5. Los links funcionan con videos que YouTube permita reproducir en otras páginas. El botón Revisar todos de `cartas.html` lo comprueba.
 6. La columna Inicio dice en qué segundo empieza cada canción (`45` o `1:05`). Vacía cuenta como 30, que se cambia en `DEFAULT_START` de `common.js`.
 7. Cada teléfono puede guardar archivos de audio propios (botón Usar mis archivos de audio). Tienen prioridad sobre YouTube, suenan sin anuncios y nunca se suben al repo.
+8. La cuenta regresiva se genera en `cue.js`, sin archivo de audio. Suena antes de cada canción nueva, no al reanudar una pausa.
