@@ -38,7 +38,7 @@
   #playerBox { position:fixed; left:0; right:0; top:50%; transform:translateY(-50%); height:56.25vw; max-height:70vh; background:#000; z-index:5; }
   #playerBox iframe { width:100%; height:100%; display:block; border:0; }
   #playerBox.away { left:-300vw; right:auto; width:100vw; }
-  #playerBox.warm { top:auto; bottom:110px; transform:none; }
+  #playerBox.warm { top:auto; bottom:190px; transform:none; }
 
   #scan { padding:0; max-width:none; background:#000; color:#fff; position:relative; }
   #scan video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
@@ -106,7 +106,8 @@
 
 <section class="screen" id="warm">
   <h2>Probemos el sonido</h2>
-  <p>Subí el volumen y tocá play en el video de abajo. Solo se hace una vez por partida.</p>
+  <p>Subí el volumen y tocá el botón de play del video de abajo. Tiene que ser ese botón: así el teléfono le da permiso al sonido.</p>
+  <p class="msg" id="warmMsg" role="status"></p>
   <div class="grow"></div>
   <button class="link" id="warmSkip">Ya sonó, seguir</button>
 </section>
@@ -135,6 +136,14 @@
   <button class="link" id="turnCancel">Cancelar</button>
 </section>
 
+<section class="screen" id="tap">
+  <h2 id="tapTitle">Tocá play en este video</h2>
+  <p id="tapText"></p>
+  <div class="grow"></div>
+  <button id="tapNow" hidden>Sonar en 3 segundos</button>
+  <button class="link" id="tapCancel">Cancelar</button>
+</section>
+
 <section class="screen" id="playing">
   <div><h2 id="playTitle">Sonando</h2><p id="playText" style="margin-top:12px"></p></div>
   <button id="pauseBtn">Pausar</button>
@@ -147,7 +156,9 @@
   <button class="main" id="next">Siguiente carta</button>
   <button id="resume">Seguir escuchando</button>
   <button id="restart">Repetir la muestra</button>
+  <button id="showVideo" hidden>Tocar play en la canción</button>
   <button id="reveal">Ver respuesta</button>
+  <p id="details" hidden style="font-size:13px"></p>
 </section>
 
 <section class="screen" id="answer">
@@ -168,6 +179,9 @@ let screenName = '', song = null, limitTimer = null, blockTimer = null, countTim
 let elapsed = 0, startedAt = 0;      // Seconds of music already heard for this card.
 let hasSensor = false, faceDown = false, downSince = 0, armed = false; // armed: next face-down starts the music.
 let ad = false;                      // YouTube is showing an ad before the song.
+let tapReady = false, tapEach = false, viaTap = false; // The phone wants a tap inside the player before each song.
+let manual = false, looking = false; // manual: someone taps play on the song itself. looking: phone still face up after that.
+let played = false, muteTry = false, trace = [];
 let resumeMode = 'load';             // 'load' = from the song's start second, 'resume' = continue where it was.
 let source = 'yt';                   // 'file' = audio stored in this phone, 'yt' = YouTube.
 let fileCodes = new Set(), fileUrl = null, pendingCode = null, started = false;
@@ -183,7 +197,8 @@ function show(name) {
   screenName = name;
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === name));
   // The player is only out of view while it is NOT playing.
-  $('playerBox').className = name === 'warm' ? 'warm' : name === 'playing' && source === 'yt' ? '' : 'away';
+  $('playerBox').className = name === 'warm' || name === 'tap' ? 'warm' : name === 'playing' && source === 'yt' ? '' : 'away';
+  if (name !== 'answer') document.body.style.background = name === 'playing' ? '#1B1740' : '';
   scrollTo(0, 0);
 }
 
@@ -236,7 +251,9 @@ $('start').onclick = () => {
   audio.src = SILENCE; audio.play().catch(() => {}); // iPhone only lets sound start later if this tap played something.
   if (playerReady && [...songs.values()].some(s => s.video && !fileCodes.has(s.code))) show('warm'); else afterWarm();
 };
-$('warmSkip').onclick = finishWarm;
+$('warmSkip').onclick = () => {
+  if (played) finishWarm(); else $('warmMsg').textContent = 'Todavía no sonó. Tocá el botón de play dentro del video.';
+};
 function finishWarm() { if (screenName !== 'warm') return; player.pauseVideo(); afterWarm(); }
 function afterWarm() { const code = pendingCode; pendingCode = null; paintPending(); if (code) useCode(code); else show('ready'); }
 
@@ -315,10 +332,11 @@ function onTilt(e) {
   const now = Date.now();
   if (up < -0.85) {
     if (!faceDown) { faceDown = true; downSince = now; }
-    if (armed && now - downSince > 350 && (screenName === 'turn' || screenName === 'paused')) startMusic();
+    looking = false;
+    if (armed && now - downSince > 350 && (screenName === 'turn' || screenName === 'paused' || (screenName === 'tap' && tapReady))) startMusic();
   } else if (up > -0.7) {
     faceDown = false;
-    if (screenName === 'playing' && !ad) pause('flip');          // Pauses before the screen can be seen.
+    if (screenName === 'playing' && !ad && !looking && !manual) pause('flip');          // Pauses before the screen can be seen.
     else if (screenName === 'paused' && song) armed = true;
   }
 }
@@ -400,6 +418,8 @@ async function useCode(code) {
 
 // ---------- Music ----------
 function prepare(mode) {
+  if (source === 'yt' && tapEach) { resumeMode = mode; askTap(); return; }
+  viaTap = false;
   resumeMode = mode; armed = true; faceDown = false;
   $('count').textContent = '';
   $('playNow').hidden = false;
@@ -414,8 +434,41 @@ $('playNow').onclick = () => {
 };
 function stopSensorStart() { armed = false; }
 
+// ---------- Tap inside the player (iPhone) ----------
+// Safari may refuse to start a song by itself. A neutral clip, started by a real tap, is swapped for the song while it plays.
+function askTap() {
+  tapReady = false; armed = false; faceDown = false; viaTap = true; ad = false;
+  $('tapTitle').textContent = 'Tocá play en este video';
+  $('tapText').textContent = 'Tu teléfono pide un toque antes de dejar sonar la canción. No es la canción, así que no adelanta nada.';
+  $('tapNow').hidden = true; show('tap'); player.unMute(); player.cueVideoById(WARMUP_VIDEO);
+}
+function tapDone() {
+  if (tapReady) return;
+  tapReady = true; armed = true; played = true;
+  $('tapTitle').textContent = 'Ahora boca abajo';
+  $('tapText').textContent = hasSensor ? 'Dejá el video sonando y volteá el teléfono. Ahí cambia a la canción.' : 'Dejá el video sonando, tocá el botón y volteá el teléfono.';
+  $('tapNow').hidden = false;
+}
+$('tapNow').onclick = () => {
+  let n = 3; armed = false; $('tapNow').hidden = true; $('tapTitle').textContent = 'En ' + n;
+  countTimer = setInterval(() => { n--; if (n > 0) { $('tapTitle').textContent = 'En ' + n; return; } startMusic(); }, 1000);
+};
+$('tapCancel').onclick = () => { stopCount(); armed = tapReady = false; song = null; player.pauseVideo(); show('ready'); };
+function songBlocked() { // The song did not start by itself.
+  stopTimers(); setAd(false); player.pauseVideo();
+  if (!viaTap) { resumeMode = 'load'; askTap(); return; }
+  problem('El teléfono no la deja sonar', 'Alguien que no juegue esta carta puede tocar play directo en la canción, aunque se ve el título. También podés cargar un archivo propio.');
+  $('showVideo').hidden = false;
+  $('details').hidden = false; $('details').textContent = 'Detalle técnico: ' + trace.join(' ') + ' | ' + (/OS (\d+[_\d]*) like/.exec(navigator.userAgent) || ['', 'no iOS'])[1] + (hasSensor ? ' sensor' : '');
+}
+$('showVideo').onclick = () => {
+  viaTap = true; manual = looking = true; armed = false; startedAt = 0; elapsed = 0; show('playing');
+  $('playTitle').textContent = 'Tocá play'; $('playText').textContent = 'Cuando suene, poné el teléfono boca abajo.';
+  player.unMute(); player.cueVideoById({ videoId: song.video.id, startSeconds: song.start });
+};
+
 function startMusic() {
-  stopCount(); armed = false; startedAt = 0; show('playing');
+  stopCount(); armed = tapReady = manual = looking = muteTry = false; startedAt = 0; trace = [viaTap ? 'T' : 'D']; show('playing');
   if (resumeMode !== 'resume') elapsed = 0;
   if (source === 'file') {
     if (resumeMode !== 'resume') {
@@ -433,7 +486,11 @@ function startMusic() {
     const t = (source === 'file' ? audio.currentTime : player.getCurrentTime()) || 0;
     if (last !== null && t > last + .1) { still = Date.now(); if (++moves >= 2 && source === 'yt' && player.getPlayerState() === -1) setAd(true); }
     last = t;
-    if (Date.now() - still > 12000 && !ad) problem('No empezó a sonar', 'Puede ser la conexión o que el teléfono bloqueó el sonido. Probá otra vez con "Repetir la muestra".');
+    const quiet = Date.now() - still;
+    if (source === 'file') { if (quiet > 12000) problem('No empezó a sonar', 'Probá otra vez con "Repetir la muestra".'); return; }
+    if (player.getPlayerState() === 3 && quiet < 12000) return; // Loading on a slow connection.
+    if (quiet > 4000 && !muteTry && !ad) { muteTry = true; trace.push('m'); player.mute(); player.playVideo(); } // Silent start is always allowed.
+    else if (quiet > 8000) songBlocked();
   }, 500);
 }
 function setAd(on) {
@@ -443,8 +500,16 @@ function setAd(on) {
 }
 function onPlayerState(e) {
   if (source === 'file' && screenName !== 'warm') { if (e.data === 1) player.pauseVideo(); return; }
-  if (screenName === 'warm') { if (e.data === 1) setTimeout(finishWarm, 1800); return; }
+  if (screenName === 'warm') { if (e.data === 1) { played = true; setTimeout(finishWarm, 1800); } return; }
+  const neutral = (player.getVideoData() || {}).video_id === WARMUP_VIDEO;
+  if (screenName === 'tap') { if (e.data === 1 && neutral) tapDone(); return; }
+  if (neutral && screenName === 'playing') return; // Leftover events of the clip that is being replaced.
+  if (screenName === 'playing') trace.push(e.data);
   if (e.data === 1) {
+    if (muteTry && screenName === 'playing') { // It runs silently. If giving it sound stops it, the phone needs the tap.
+      muteTry = false; player.unMute(); trace.push('u');
+      setTimeout(() => { if (screenName === 'playing' && player.getPlayerState() !== 1) songBlocked(); }, 900);
+    } else if (viaTap && !manual) tapEach = true; // The tap worked: ask for it on every card.
     if (screenName !== 'playing') { player.pauseVideo(); return; } // Late start after a pause: keep it silent.
     clearInterval(blockTimer);
     if (ad) {
@@ -454,6 +519,7 @@ function onPlayerState(e) {
       }
     }
     startClock();
+    if (manual) { manual = false; $('playTitle').textContent = 'Sonando'; }
   } else if (e.data === 3) holdClock();
   else if (e.data === 0 && screenName === 'playing') pause('time');
 }
@@ -495,11 +561,11 @@ function pause(why) {
   if (done) elapsed = 0; // "Keep listening" after the limit gives a full new turn.
   $('pausedTitle').textContent = done ? 'Se acabó el tiempo' : why === 'ad' ? 'Terminó el anuncio' : 'En pausa';
   $('pausedText').textContent = why === 'ad' ? 'Poné el teléfono boca abajo para escuchar la canción.' : hasSensor ? 'Si lo ponés boca abajo, sigue sonando.' : '';
-  $('resume').hidden = false; show('paused');
+  $('resume').hidden = false; $('showVideo').hidden = $('details').hidden = true; show('paused');
 }
 function problem(title, text) {
   stopTimers(); stopSound(); armed = false; resumeMode = 'load';
-  $('pausedTitle').textContent = title; $('pausedText').textContent = text; $('resume').hidden = true; show('paused');
+  $('pausedTitle').textContent = title; $('pausedText').textContent = text; $('resume').hidden = $('showVideo').hidden = $('details').hidden = true; show('paused');
 }
 $('pauseBtn').onclick = () => pause('manual');
 $('resume').onclick = () => prepare('resume');
