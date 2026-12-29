@@ -73,7 +73,7 @@
     <div id="premiumNote" hidden>
       <a class="btn" id="login" target="_blank" rel="noopener" href="https://accounts.google.com/ServiceLogin?service=youtube&amp;uilel=3&amp;passive=true&amp;hl=es-419&amp;continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26hl%3Des-419%26noapp%3D1%26next%3Dhttps%253A%252F%252Fwww.youtube.com%252F%253Fnoapp%253D1">Iniciar sesión en YouTube</a>
       <p style="margin-top:12px">Entrá con la cuenta que paga Premium. Cuando veas el logo de Premium en la página de YouTube, cerrá esa ventana y volvé aquí.</p>
-      <p id="iosNote" style="margin-top:12px" hidden>En iPhone la sesión de la app de YouTube no cuenta, tiene que ser la de Safari. Si se abre la app, volvé a Safari y escribí youtube.com en la barra de direcciones. Si después siguen saliendo anuncios, apagá "Evitar rastreo entre sitios" en Ajustes, Apps, Safari.</p>
+      <p id="iosNote" style="margin-top:12px" hidden><b>En iPhone hacen falta dos cosas:</b> 1) la sesión tiene que ser la de Safari, no la de la app. 2) En Ajustes, Apps, Safari, apagá "Evitar rastreo entre sitios". Después cerrá esta pestaña y abrí el juego otra vez.</p>
     </div>
     <button id="openFiles">Usar mis archivos de audio</button>
   </div>
@@ -117,6 +117,7 @@
   <p>Mostrale a la cámara el lado del QR. No voltees la carta todavía.</p>
   <div class="grow"></div>
   <p class="msg" id="readyMsg" role="status"></p>
+  <button id="sensorBtn" hidden>Activar pausa al voltear</button>
   <button class="main" id="openScan">Escanear carta</button>
   <form class="row" id="codeForm"><input id="codeInput" inputmode="numeric" maxlength="4" placeholder="Código, ej. 017" aria-label="Código de la carta"><button>Usar</button></form>
 </section>
@@ -198,6 +199,7 @@ function show(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === name));
   // The player is only out of view while it is NOT playing.
   $('playerBox').className = name === 'warm' || name === 'tap' ? 'warm' : name === 'playing' && source === 'yt' ? '' : 'away';
+  if (name === 'ready') $('sensorBtn').hidden = hasSensor || !(window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission && navigator.maxTouchPoints);
   if (name !== 'answer') document.body.style.background = name === 'playing' ? '#1B1740' : '';
   scrollTo(0, 0);
 }
@@ -322,11 +324,14 @@ function askSensor() {
   if (!D) return;
   // Always listen: without permission the browser simply sends no events and the buttons still work.
   addEventListener('deviceorientation', onTilt);
-  if (typeof D.requestPermission === 'function') D.requestPermission().catch(() => {});
+  if (typeof D.requestPermission === 'function') D.requestPermission().then(a => {
+    if (a !== 'granted') $('readyMsg').textContent = 'El iPhone no dio permiso al sensor. Cerrá la pestaña, abrí el juego de nuevo y tocá Permitir.';
+  }).catch(() => {});
 }
+$('sensorBtn').onclick = askSensor;
 function onTilt(e) {
   if (e.beta === null || e.gamma === null) return;
-  hasSensor = true;
+  if (!hasSensor) { hasSensor = true; $('sensorBtn').hidden = true; }
   const rad = Math.PI / 180;
   const up = Math.cos(e.beta * rad) * Math.cos(e.gamma * rad); // 1 = face up on the table, -1 = face down.
   const now = Date.now();
@@ -496,7 +501,7 @@ function startMusic() {
 function setAd(on) {
   ad = on;
   $('playTitle').textContent = on ? 'Anuncio de YouTube' : 'Sonando';
-  $('playText').textContent = !on ? '' : 'Levantá el teléfono y tocá Saltar. La canción espera a que lo volvás a poner boca abajo.' + ($('ytMode').value === 'premium' ? ' Si pagás Premium, este navegador no está usando esa cuenta.' : '');
+  $('playText').textContent = !on ? '' : 'Levantá el teléfono y tocá Saltar. La canción espera a que lo volvás a poner boca abajo.' + ($('ytMode').value === 'premium' ? ' El reproductor no está viendo tu cuenta Premium. En iPhone, apagá "Evitar rastreo entre sitios" en Ajustes, Apps, Safari, y abrí el juego otra vez.' : '');
 }
 function onPlayerState(e) {
   if (source === 'file' && screenName !== 'warm') { if (e.data === 1) player.pauseVideo(); return; }
@@ -514,7 +519,7 @@ function onPlayerState(e) {
     clearInterval(blockTimer);
     if (ad) {
       setAd(false);
-      if (hasSensor && !faceDown) { // The ad ended while someone was looking: hide the song at once.
+      if (!hasSensor || !faceDown) { // Someone may be looking (or there is no way to know): hide the song at once.
         pause('ad'); armed = true; return;
       }
     }
@@ -560,7 +565,7 @@ function pause(why) {
   resumeMode = 'resume';
   if (done) elapsed = 0; // "Keep listening" after the limit gives a full new turn.
   $('pausedTitle').textContent = done ? 'Se acabó el tiempo' : why === 'ad' ? 'Terminó el anuncio' : 'En pausa';
-  $('pausedText').textContent = why === 'ad' ? 'Poné el teléfono boca abajo para escuchar la canción.' : hasSensor ? 'Si lo ponés boca abajo, sigue sonando.' : '';
+  $('pausedText').textContent = why === 'ad' ? (hasSensor ? 'Poné el teléfono boca abajo para escuchar la canción.' : 'Tocá "Seguir escuchando" y volteá el teléfono.') : hasSensor ? 'Si lo ponés boca abajo, sigue sonando.' : '';
   $('resume').hidden = false; $('showVideo').hidden = $('details').hidden = true; show('paused');
 }
 function problem(title, text) {
